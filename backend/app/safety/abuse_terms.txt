@@ -1,0 +1,21 @@
+# Mild/common abusive terms for polite close (one per line, # comments ignored).
+# Keep free of extreme slurs; ops team can extend as needed.
+idiot
+stupid
+moron
+useless
+nonsense
+shut up
+scam
+fraud
+cheater
+chor
+bewakoof
+pagal
+bakwas
+bekaar
+बेवकूफ
+बकवास
+चोर
+முட்டாள்
+பயனற்ற

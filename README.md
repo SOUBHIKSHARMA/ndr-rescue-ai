@@ -3,7 +3,7 @@
 AI-assisted delivery recovery for failed deliveries (NDRs). It contacts customers in English, Hindi, Hinglish and Tamil, captures a structured outcome, validates it against business rules, and writes it back to the TMS exactly once. Built for Dellivery's NDR pilot (FDE Round 2).
 
 ## Status
-Work in progress. Completed: S1 (scaffold), S2 (TMS sandbox contract verified), S3 (database schema and safety constraints), S4 (TMS client with rate limiting, retries/backoff, pagination, idempotency, and lost-response reconciliation).
+Work in progress. Completed: S1 (scaffold), S2 (TMS sandbox contract verified), S3 (database schema and safety constraints), S4 (TMS client with rate limiting, retries/backoff, pagination, idempotency, and lost-response reconciliation), S5 (NDR intake sync + deterministic 4-language conversation engine and safety guards).
 
 ## Local setup (Windows 11, PowerShell)
 Prerequisites: Python 3.12, Node.js LTS, PostgreSQL (17 or 18).
@@ -39,8 +39,10 @@ Console: http://localhost:3000
 | Database schema: shipments, NDR cases, conversations, messages, outcomes, write-back outbox, timeline, jobs, audit logs | Done (S3) |
 | Database-level safety rules (one committed outcome per case, max one reminder, unique idempotency keys, required data source) | Done (S3) |
 | TMS client (pagination, rate limit, retries, idempotency, lost-response handling) | Done (S4) |
-| Conversation agent (English, Hindi, Hinglish, Tamil) | Planned |
-| Write-back + per-shipment timeline | Planned |
+| NDR intake sync (GET /v1/ndr polling, upsert, 30-min SLA, SyncRun/TmsCall logs) | Done (S5) |
+| Deterministic conversation engine (EN/HI/Hinglish/TA, slot/address/pincode validation, prepaid, refusal/never-ordered recovery, STOP, polite close, single reminder) | Done (S5) |
+| PII masking, log filter, abuse & forbidden-promise guards | Done (S5) |
+| Write-back + per-shipment timeline | Planned (S6) |
 | Operations console (shipments, conversations, takeover, metrics) | Planned |
 | Evaluation API (/api/eval/*) | Planned |
 | Evaluation harness (300 conversations) | Planned |
@@ -57,6 +59,10 @@ Console: http://localhost:3000
 | 2026-12-22 | S4 | pytest: 10 retry/backoff and per-tenant rate limiter tests (Retry-After seconds & HTTP-date, cap, jitter, 25/60s rolling window, 429 penalty) | Pass |
 | 2026-12-22 | S4 | pytest: 13 TmsClient MockTransport tests (pagination, max_pages, 500/429 retries, 404/409/422 mapping, digit masking, idempotency header reuse, auth secret hygiene, pincode booleans) | Pass |
 | 2026-12-22 | S4 | pytest: 10 idempotency and lost-response tests (stable bounded keys, timeout-after-apply dedupe, RECONCILED/AMBIGUOUS paths, is_applied for all 5 actions, 422 skips reconcile) | Pass |
+| 2026-12-22 | S5 | pytest: 5 NDR intake sync tests (upsert, SLA deadline, idempotent re-sync, unknown reason -> OTHER, salted phone hash, mid-run failure) | Pass |
+| 2026-12-22 | S5 | Manual: sync_once run 1 against sandbox - 40 pages, 2000 upserted, 2000 new, 6 retries (5xx), 0 rate limits, 70.4s | Pass |
+| 2026-12-22 | S5 | Manual: sync_once run 2 against sandbox - 40 pages, 2000 upserted, 0 new (no duplicates), 5 retries (5xx), 0 rate limits, 66.2s | Pass |
+| 2026-12-22 | S5 | pytest: 47 deterministic conversation engine tests (EN/HI/Hinglish/TA openings & reschedules, Sunday/window check, 5-digit & unserviceable pincode, prepaid, refusal/never-ordered RTO, STOP registry, abuse close, no-promise template audit, single reminder + no-response handoff, PII masking/log filter, language detection) — 95 total passing | Pass |
 
 ## AI usage log
 | Date | Tool | Used for | Human verification |
@@ -66,6 +72,7 @@ Console: http://localhost:3000
 | 2026-12-22 | Antigravity (Google) | S2 TMS sandbox probe scripts and contract notes | Probes run against the sandbox; shapes reviewed |
 | 2026-12-22 | Claude (Anthropic) | S3 database models, migration and constraint tests | Migration applied locally; 10 tests passing |
 | 2026-12-22 | Antigravity (Google) | S4 TMS client code (retry, rate limiter, contracts, client, idempotency, reconcile) and tests | 43 tests run and passing locally |
+| 2026-12-22 | Antigravity (Google) | S5 NDR intake sync, Alembic context migration, safety guards, 4-language conversation engine, jobs, and tests | Two live sandbox syncs (2000 NDRs, 0 dupes) + 95 tests passing locally |
 
 ## Data and privacy
 Pilot data contains customer PII. It is kept only in backend/data/ (git-ignored), is never committed, and is never sent to third-party AI services. Secrets live only in local .env files, which are git-ignored. TMS probe output records field names and types only, never values.

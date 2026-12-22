@@ -40,6 +40,9 @@ class Conversation(TimestampMixin, Base):
         str_enum(ConversationStage, "conversation_stage"), nullable=False,
         default=ConversationStage.OPENING_SENT, server_default=ConversationStage.OPENING_SENT.value,
     )
+    context: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default="{}"
+    )
     assigned_operator_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("operators.id", ondelete="SET NULL"))
     reminder_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     abuse_strikes: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")

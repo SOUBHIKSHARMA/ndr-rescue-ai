@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     tms_base_url: str = "https://d2fx6o52qv8n2b.cloudfront.net"
     tms_tenant_id: str | None = None
     tms_api_key: str | None = None
+    phone_hash_salt: str | None = None
+
+    # Timing / conversation settings
+    reminder_delay_minutes: int = 60
+    handoff_delay_minutes: int = 60
+    app_timezone: str = "Asia/Kolkata"
 
     @property
     def cors_origin_list(self) -> list[str]:
