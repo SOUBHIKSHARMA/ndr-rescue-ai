@@ -1,9 +1,9 @@
 # NDR Rescue AI
 
-AI-assisted delivery recovery for failed deliveries (NDRs). It contacts customers in English, Hindi, Hinglish, Tamil, Bangla, Marathi and Telugu, captures a structured outcome, validates it against business rules, and writes it back to the TMS exactly once. Built for Dellivery's NDR pilot (FDE Round 2).
+AI-assisted delivery recovery for failed deliveries (NDRs). It contacts customers in English, Hindi, Hinglish, Tamil, Bangla and Telugu, captures a structured outcome, validates it against business rules, and writes it back to the TMS exactly once. Built for Dellivery's NDR pilot (FDE Round 2).
 
 ## Status
-Work in progress. Completed: S1 (scaffold), S2 (TMS sandbox contract verified), S3 (database schema and safety constraints), S4 (TMS client with rate limiting, retries/backoff, pagination, idempotency, and lost-response reconciliation), S5 (NDR intake sync + deterministic 7-language conversation engine and safety guards).
+Work in progress. Completed: S1 (scaffold), S2 (TMS sandbox contract verified), S3 (database schema and safety constraints), S4 (TMS client with rate limiting, retries/backoff, pagination, idempotency, and lost-response reconciliation), S5 (NDR intake sync + deterministic 6-language conversation engine and safety guards).
 
 ## Local setup (Windows 11, PowerShell)
 Prerequisites: Python 3.12, Node.js LTS, PostgreSQL (17 or 18).
@@ -40,7 +40,7 @@ Console: http://localhost:3000
 | Database-level safety rules (one committed outcome per case, max one reminder, unique idempotency keys, required data source) | Done (S3) |
 | TMS client (pagination, rate limit, retries, idempotency, lost-response handling) | Done (S4) |
 | NDR intake sync (GET /v1/ndr polling, upsert, 30-min SLA, SyncRun/TmsCall logs) | Done (S5) |
-| Deterministic conversation engine (EN/HI/Hinglish/TA + bonus BN/MR/TE, slot/address/pincode validation, prepaid, refusal/never-ordered recovery, STOP, polite close, single reminder) | Done (S5+) |
+| Deterministic conversation engine (English, Hindi, Hinglish, Tamil, Bangla, Telugu; slot/address/pincode validation, prepaid, refusal/never-ordered recovery, STOP, polite close, single reminder) | Done (S5+) |
 | PII masking, log filter, abuse & forbidden-promise guards | Done (S5) |
 | Write-back + per-shipment timeline | Planned (S6) |
 | Operations console (shipments, conversations, takeover, metrics) | Planned |
@@ -64,6 +64,7 @@ Console: http://localhost:3000
 | 2026-12-22 | S5 | Manual: sync_once run 2 against sandbox - 40 pages, 2000 upserted, 0 new (no duplicates), 5 retries (5xx), 0 rate limits, 66.2s | Pass |
 | 2026-12-22 | S5 | pytest: 47 deterministic conversation engine tests (EN/HI/Hinglish/TA openings & reschedules, Sunday/window check, 5-digit & unserviceable pincode, prepaid, refusal/never-ordered RTO, STOP registry, abuse close, no-promise template audit, single reminder + no-response handoff, PII masking/log filter, language detection) — 95 total passing | Pass |
 | 2026-12-22 | S5+ | pytest: 16 bonus language tests for Bangla (bn), Marathi (mr), and Telugu (te) — detection, openings, one-turn reschedules, STOP, and 7-language × 27-template safety audit — 111 total passing | Pass |
+| 2026-12-22 | S5+ | pytest: Marathi removed; 16 tests verify Bangla (bn), Telugu (te), 5 Hindi Devanagari phrases → Language.HI, and 6-language × 27-template safety audit — 111 total passing | Pass |
 
 ## AI usage log
 | Date | Tool | Used for | Human verification |
@@ -75,6 +76,7 @@ Console: http://localhost:3000
 | 2026-12-22 | Antigravity (Google) | S4 TMS client code (retry, rate limiter, contracts, client, idempotency, reconcile) and tests | 43 tests run and passing locally |
 | 2026-12-22 | Antigravity (Google) | S5 NDR intake sync, Alembic context migration, safety guards, 4-language conversation engine, jobs, and tests | Two live sandbox syncs (2000 NDRs, 0 dupes) + 95 tests passing locally |
 | 2026-12-22 | Antigravity (Google) | Bonus languages: Bangla (bn), Marathi (mr), and Telugu (te) migration, detection, STOP/guards, templates, and tests | Migration applied locally; 111 tests passing |
+| 2026-12-22 | Antigravity (Google) | Removed Marathi (mr) to avoid Hindi/Marathi Devanagari misdetection; added Hindi Devanagari detection tests | 111 tests passing locally |
 
 ## Data and privacy
 Pilot data contains customer PII. It is kept only in backend/data/ (git-ignored), is never committed, and is never sent to third-party AI services. Secrets live only in local .env files, which are git-ignored. TMS probe output records field names and types only, never values.

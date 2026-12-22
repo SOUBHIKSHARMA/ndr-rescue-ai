@@ -49,7 +49,6 @@ class Language(StrEnum):
     HINGLISH = "hinglish"
     TA = "ta"
     BN = "bn"
-    MR = "mr"
     TE = "te"
 
 

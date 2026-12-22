@@ -1,4 +1,4 @@
-"""Tests for bonus Indian languages: Bangla (bn), Marathi (mr), and Telugu (te)."""
+"""Tests for bonus Indian languages: Bangla (bn), Telugu (te), and Hindi Devanagari detection."""
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -70,25 +70,36 @@ def _make_engine(db_session) -> ConversationEngine:
     [
         ("কাল সকাল পাঠাও", Language.BN),
         ("kaal sokaal pathao", Language.BN),
-        ("उद्या सकाळी पाठवा", Language.MR),
-        ("udya sakaali pathva", Language.MR),
         ("రేపు ఉదయం పంపండి", Language.TE),
         ("repu morning pampandi", Language.TE),
     ],
 )
-def test_detect_bn_mr_te(text, expected):
+def test_detect_bn_te(text, expected):
     assert detect_language(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "परसों शाम को भेज दो",
+        "मैंने ऑर्डर नहीं किया",
+        "बंद करो",
+        "कल सुबह डिलीवरी कर दो",
+        "कृपया मेरा पता अपडेट कर दो",
+    ],
+)
+def test_all_devanagari_detected_as_hindi(text):
+    assert detect_language(text) == Language.HI
 
 
 @pytest.mark.parametrize(
     "pref,msg,expected_lang,expected_date,expected_slot",
     [
         ("bn", "কাল সকাল", Language.BN, "2026-12-22", "morning"),
-        ("mr", "उद्या संध्याकाळी", Language.MR, "2026-12-22", "evening"),
         ("te", "రేపు మధ్యాహ్నం", Language.TE, "2026-12-22", "afternoon"),
     ],
 )
-def test_opening_and_one_turn_reschedule_bn_mr_te(db_session, pref, msg, expected_lang, expected_date, expected_slot):
+def test_opening_and_one_turn_reschedule_bn_te(db_session, pref, msg, expected_lang, expected_date, expected_slot):
     case = _make_case(db_session, f"BONUS-{pref}", pref, f"987654110{len(pref)}")
     eng = _make_engine(db_session)
     opening = eng.start(case)
@@ -108,14 +119,15 @@ def test_opening_and_one_turn_reschedule_bn_mr_te(db_session, pref, msg, expecte
     assert oc.payload["slot"] == expected_slot
 
 
-@pytest.mark.parametrize("phrase", ["বন্ধ করো", "মেসেজ পাঠাবেন না", "थांबवा", "मेसेज पाठवू नका", "ఆపండి", "మెసేజ్ పంపకండి"])
-def test_stop_bn_mr_te(phrase):
+@pytest.mark.parametrize("phrase", ["বন্ধ করো", "মেসেজ পাঠাবেন না", "ఆపండి", "మెసేజ్ పంపకండి"])
+def test_stop_bn_te(phrase):
     assert is_stop(phrase) is True
 
 
-def test_all_seven_languages_have_every_template_clean():
+def test_all_six_languages_have_every_template_clean():
     all_langs = set(Language)
+    assert len(all_langs) == 6
     for key, lang_map in TEMPLATES.items():
-        assert set(lang_map.keys()) == all_langs, f"Missing language in template {key}"
+        assert set(lang_map.keys()) == all_langs, f"Language mismatch in template {key}"
         for lang, text in lang_map.items():
             assert outbound_violations(text) == [], f"Forbidden term in {key}/{lang}"

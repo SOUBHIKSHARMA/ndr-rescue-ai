@@ -1,4 +1,4 @@
-"""STOP / opt-out detection across EN, Hinglish, HI, TA, Bangla, Marathi, and Telugu.
+"""STOP / opt-out detection across EN, Hinglish, HI, TA, Bangla, and Telugu.
 
 Note: phrases should be reviewed by native speakers before production launch.
 """
@@ -33,12 +33,6 @@ STOP_PHRASES: tuple[str, ...] = (
     "পাঠাবেন না",
     "bondho koro",
     "message pathaben na",
-    # Marathi
-    "थांबवा",
-    "मेसेज पाठवू नका",
-    "पाठवू नका",
-    "बंद करा",
-    "thambva",
     # Telugu
     "ఆపండి",
     "ఆపు",

@@ -11,7 +11,6 @@ _LANDMARK_CUE_RE = re.compile(
     r"ke paas|ke saamne|ke peeche|के पास|के सामने|के पीछे|"
     r"அருகில்|எதிரில்|பின்னால்|"
     r"কাছে|সামনে|পিছনে|"
-    r"जवळ|समोर|मागे|"
     r"దగ్గర|ఎదురుగా|వెనుక)\s+)"
     r"([^,.\n]+)",
     flags=re.IGNORECASE,
@@ -21,7 +20,7 @@ _FILLER_RE = re.compile(
     flags=re.IGNORECASE,
 )
 _HOUSE_CUE_RE = re.compile(
-    r"(?:\d|house|flat|h\.?\s*no|#\s*\d|makan|plot|apt|apartment|मकान|வீடு|বাড়ি|घर|ఇల్లు)",
+    r"(?:\d|house|flat|h\.?\s*no|#\s*\d|makan|plot|apt|apartment|मकान|வீடு|বাড়ি|ఇల్లు)",
     flags=re.IGNORECASE,
 )
 

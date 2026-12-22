@@ -1,4 +1,4 @@
-"""Abuse detection and forbidden-promise guards across EN/HI/Hinglish/TA/BN/MR/TE."""
+"""Abuse detection and forbidden-promise guards across EN/HI/Hinglish/TA/BN/TE."""
 from pathlib import Path
 import re
 
@@ -30,10 +30,6 @@ COMPENSATION_TERMS: tuple[str, ...] = (
     "টাকা ফেরত",
     "ডিসকাউন্ট",
     "ছাড়",
-    # Marathi
-    "परतावा",
-    "पैसे परत",
-    "सवलत",
     # Telugu
     "రీఫండ్",
     "డబ్బు వెనక్కి",

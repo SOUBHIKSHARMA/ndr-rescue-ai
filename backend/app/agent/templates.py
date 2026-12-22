@@ -1,4 +1,4 @@
-"""Approved outbound message templates for EN, HI, Hinglish, TA, BN (Bangla), MR (Marathi), TE (Telugu).
+"""Approved outbound message templates for EN, HI, Hinglish, TA, BN (Bangla), and TE (Telugu).
 
 Notes:
 - Translations should be reviewed by native speakers before production launch.
@@ -44,7 +44,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Hi! Aapki {brand} delivery ke liye hum contact nahi kar paaye. Kaunsa din (aaj se {last_day}, Sunday nahi) aur slot (morning/afternoon/evening) theek rahega?",
         Language.TA: "வணக்கம்! உங்கள் {brand} டெலிவரிக்கு தொடர்பு கொள்ள முடியவில்லை. எந்த நாள் (இன்று முதல் {last_day}, ஞாயிறு தவிர) மற்றும் நேரம் (காலை/மதியம்/மாலை) சரி?",
         Language.BN: "নমস্কার! আপনার {brand} ডেলিভারির জন্য আমরা যোগাযোগ করতে পারিনি। কোন দিন (আজ থেকে {last_day}, রবিবার বাদে) এবং সময় (সকাল/দুপুর/সন্ধ্যা) সুবিধাজনক?",
-        Language.MR: "नमस्कार! तुमच्या {brand} डिलिव्हरीसाठी आमचा संपर्क होऊ शकला नाही. कोणता दिवस (आजपासून {last_day}, रविवार सोडून) आणि वेळ (सकाळी/दुपारी/संध्याकाळी) योग्य राहील?",
         Language.TE: "నమస్కారం! మీ {brand} డెలివరీ కోసం మిమ్మల్ని సంప్రదించలేకపోయాము. ఏ రోజు (ఈరోజు నుండి {last_day}, ఆదివారం మినహా) మరియు సమయం (ఉదయం/మధ్యాహ్నం/సాయంత్రం) సరిపోతుంది?",
     },
     "opening_future_delivery": {
@@ -53,7 +52,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Hi! Aapne {brand} order ki later delivery maangi thi. Kaunsa din (aaj se {last_day}, Sunday nahi) aur slot (morning/afternoon/evening) book karein?",
         Language.TA: "வணக்கம்! உங்கள் {brand} ஆர்டரை பிறகு டெலிவரி செய்ய கேட்டீர்கள். எந்த நாள் (இன்று முதல் {last_day}, ஞாயிறு தவிர) மற்றும் நேரம் (காலை/மதியம்/மாலை) பதிவு செய்யலாம்?",
         Language.BN: "নমস্কার! আপনি আপনার {brand} অর্ডার পরে ডেলিভারি করতে চেয়েছিলেন। কোন দিন (আজ থেকে {last_day}, রবিবার বাদে) এবং সময় (সকাল/দুপুর/সন্ধ্যা) বুক করব?",
-        Language.MR: "नमस्कार! तुम्ही तुमच्या {brand} ऑर्डरची नंतरची डिलिव्हरी मागितली होती. कोणता दिवस (आजपासून {last_day}, रविवार सोडून) आणि वेळ (सकाळी/दुपारी/संध्याकाळी) बुक करू?",
         Language.TE: "నమస్కారం! మీ {brand} ఆర్డర్‌ను తర్వాత డెలివరీ చేయమని కోరారు. ఏ రోజు (ఈరోజు నుండి {last_day}, ఆదివారం మినహా) మరియు సమయం (ఉదయం/మధ్యాహ్నం/సాయంత్రం) బుక్ చేయాలి?",
     },
     "opening_address_issue": {
@@ -62,7 +60,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Hi! Courier ko aapke {brand} order ka address nahi mila. Kripya house/flat number, paas ka landmark aur 6-digit pincode bhejein.",
         Language.TA: "வணக்கம்! உங்கள் {brand} ஆர்டரின் முகவரியை கூரியர் கண்டறிய முடியவில்லை. வீடு/ஃப்ளாட் எண், அருகிலுள்ள அடையாளம் (landmark), 6 இலக்க பின்கோடை அனுப்பவும்.",
         Language.BN: "নমস্কার! আমাদের কুরিয়ার আপনার {brand} অর্ডারের ঠিকানা খুঁজে পায়নি। অনুগ্রহ করে বাড়ি/ফ্ল্যাট নম্বর, কাছের ল্যান্ডমার্ক এবং ৬ সংখ্যার পিনকোড পাঠান।",
-        Language.MR: "नमस्कार! आमच्या कुरियरला तुमच्या {brand} ऑर्डरचा पत्ता सापडला नाही. कृपया घर/फ्लॅट क्रमांक, जवळचा लँडमार्क आणि 6 अंकी पिनकोड पाठवा.",
         Language.TE: "నమస్కారం! మీ {brand} ఆర్డర్ చిరునామాను కొరియర్ కనుగొనలేకపోయింది. దయచేసి ఇల్లు/ఫ్లాట్ నంబర్, సమీప ల్యాండ్‌మార్క్, 6 అంకెల పిన్‌కోడ్ పంపండి.",
     },
     "opening_refused": {
@@ -71,7 +68,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Hi! Aapka {brand} order aaj accept nahi hua. Koi issue tha? Aap dusra din chun sakte hain, online pay kar sakte hain, ya return confirm kar sakte hain.",
         Language.TA: "வணக்கம்! உங்கள் {brand} ஆர்டர் இன்று பெறப்படவில்லை. ஏதேனும் பிரச்சனையா? வேறு நாள் தேர்வு செய்யலாம், ஆன்லைனில் செலுத்தலாம் அல்லது திருப்பி அனுப்ப உறுதிப்படுத்தலாம்.",
         Language.BN: "নমস্কার! আপনার {brand} অর্ডার আজ গ্রহণ করা হয়নি। কোনো সমস্যা ছিল কি? আপনি অন্য দিন বেছে নিতে পারেন, অনলাইনে পেমেন্ট করতে পারেন, অথবা ফেরত নিশ্চিত করতে পারেন।",
-        Language.MR: "नमस्कार! तुमची {brand} ऑर्डर आज स्वीकारली गेली नाही. काही अडचण होती का? तुम्ही दुसरा दिवस निवडू शकता, ऑनलाइन पेमेंट करू शकता किंवा परत पाठवण्याची पुष्टी करू शकता.",
         Language.TE: "నమస్కారం! మీ {brand} ఆర్డర్ ఈరోజు స్వీకరించబడలేదు. ఏమైనా సమస్య ఉందా? వేరే రోజు ఎంచుకోవచ్చు, ఆన్‌లైన్‌లో చెల్లించవచ్చు లేదా తిరిగి పంపమని నిర్ధారించవచ్చు.",
     },
     "opening_cod_not_ready": {
@@ -80,7 +76,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Hi! Aapki {brand} delivery ke liye cash ready nahi tha. Kya aap secure link se online pay karna chahenge ya dusra din choose karein?",
         Language.TA: "வணக்கம்! உங்கள் {brand} டெலிவரிக்கு பணம் தயாராக இல்லை. பாதுகாப்பான லிங்க் மூலம் ஆன்லைனில் செலுத்தவா அல்லது வேறு நாள் தேர்வு செய்யவா?",
         Language.BN: "নমস্কার! আপনার {brand} ডেলিভারির জন্য নগদ টাকা প্রস্তুত ছিল না। আপনি কি নিরাপদ লিংকের মাধ্যমে অনলাইনে পেমেন্ট করবেন, নাকি অন্য দিন বেছে নেবেন?",
-        Language.MR: "नमस्कार! तुमच्या {brand} डिलिव्हरीसाठी रोख रक्कम तयार नव्हती. तुम्हाला सुरक्षित लिंकने ऑनलाइन पेमेंट करायचे आहे की दुसरा दिवस निवडायचा आहे?",
         Language.TE: "నమస్కారం! మీ {brand} డెలివరీకి నగదు సిద్ధంగా లేదు. సురక్షిత లింక్ ద్వారా ఆన్‌లైన్‌లో చెల్లిస్తారా లేదా వేరే రోజు ఎంచుకుంటారా?",
     },
     "ask_slot": {
@@ -89,7 +84,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "{day_label} note kar liya! Kaunsa slot theek rahega: morning, afternoon ya evening?",
         Language.TA: "{day_label} குறிக்கப்பட்டது! எந்த நேரம் சரி: காலை, மதியம் அல்லது மாலை?",
         Language.BN: "{day_label} নোট করা হয়েছে! কোন সময় ভালো হবে: সকাল, দুপুর না সন্ধ্যা?",
-        Language.MR: "{day_label} नोंद केले आहे! कोणती वेळ योग्य राहील: सकाळी, दुपारी की संध्याकाळी?",
         Language.TE: "{day_label} నమోదు చేయబడింది! ఏ సమయం అనుకూలం: ఉదయం, మధ్యాహ్నం లేదా సాయంత్రం?",
     },
     "ask_date": {
@@ -98,7 +92,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Sure! Kaunsa din theek rahega: {options}?",
         Language.TA: "சரி! எந்த நாள் வசதியானது: {options}?",
         Language.BN: "অবশ্যই! কোন দিন আপনার সুবিধাজনক: {options}?",
-        Language.MR: "नक्कीच! कोणता दिवस सोयीस्कर आहे: {options}?",
         Language.TE: "తప్పకుండా! ఏ రోజు అనుకూలంగా ఉంటుంది: {options}?",
     },
     "offer_dates": {
@@ -107,7 +100,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Kripya available din ({options}) aur slot (morning, afternoon ya evening) chunein.",
         Language.TA: "கிடைக்கும் நாள் ({options}) மற்றும் நேரம் (காலை, மதியம், மாலை) தேர்வு செய்யவும்.",
         Language.BN: "অনুগ্রহ করে একটি উপলব্ধ দিন ({options}) এবং সময় (সকাল, দুপুর বা সন্ধ্যা) বেছে নিন।",
-        Language.MR: "कृपया उपलब्ध दिवस ({options}) आणि वेळ (सकाळी, दुपारी किंवा संध्याकाळी) निवडा.",
         Language.TE: "దయచేసి అందుబాటులో ఉన్న రోజు ({options}) మరియు సమయం (ఉదయం, మధ్యాహ్నం, సాయంత్రం) ఎంచుకోండి.",
     },
     "slot_invalid": {
@@ -116,7 +108,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Sorry, woh din ya slot available nahi hai ({reason}). Kripya inmein se chunein: {options} (morning/afternoon/evening).",
         Language.TA: "மன்னிக்கவும், அந்த நாள் அல்லது நேரம் கிடைக்கவில்லை ({reason}). இதில் தேர்வு செய்யவும்: {options} (காலை/மதியம்/மாலை).",
         Language.BN: "দুঃখিত, ওই দিন বা সময়টি উপলব্ধ নয় ({reason})। অনুগ্রহ করে এগুলির মধ্যে বেছে নিন: {options} (সকাল/দুপুর/সন্ধ্যা)।",
-        Language.MR: "क्षमस्व, तो दिवस किंवा वेळ उपलब्ध नाही ({reason}). कृपया यापैकी निवडा: {options} (सकाळी/दुपारी/संध्याकाळी).",
         Language.TE: "క్షమించండి, ఆ రోజు లేదా సమయం అందుబాటులో లేదు ({reason}). దయచేసి వీటిలో ఎంచుకోండి: {options} (ఉదయం/మధ్యాహ్నం/సాయంత్రం).",
     },
     "address_ask_missing": {
@@ -125,7 +116,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Thanks! Kripya yeh bhi bhejein: {missing}.",
         Language.TA: "நன்றி! தயவுசெய்து இதையும் அனுப்பவும்: {missing}.",
         Language.BN: "ধন্যবাদ! অনুগ্রহ করে এটিও পাঠান: {missing}।",
-        Language.MR: "धन्यवाद! कृपया हेही पाठवा: {missing}.",
         Language.TE: "ధన్యవాదాలు! దయచేసి ఇది కూడా పంపండి: {missing}.",
     },
     "pincode_invalid_format": {
@@ -134,7 +124,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Yeh pincode adhoora lag raha hai. Kripya sahi 6-digit pincode bhejein.",
         Language.TA: "அந்த பின்கோடு முழுமையாக இல்லை. சரியான 6 இலக்க பின்கோடை அனுப்பவும்.",
         Language.BN: "এই পিনকোডটি অসম্পূর্ণ মনে হচ্ছে। অনুগ্রহ করে সঠিক ৬ সংখ্যার পিনকোড পাঠান।",
-        Language.MR: "हा पिनकोड अपूर्ण वाटतो. कृपया योग्य 6 अंकी पिनकोड पाठवा.",
         Language.TE: "ఆ పిన్‌కోడ్ అసంపూర్ణంగా ఉంది. దయచేసి సరైన 6 అంకెల పిన్‌కోడ్ పంపండి.",
     },
     "pincode_not_serviceable": {
@@ -143,7 +132,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Hum abhi us pincode par deliver nahi kar sakte. Kripya dusra serviceable 6-digit pincode check karke bhejein.",
         Language.TA: "அந்த பின்கோட்டிற்கு தற்போது டெலிவரி செய்ய முடியாது. வேறு 6 இலக்க பின்கோடை அனுப்பவும்.",
         Language.BN: "আমরা এখন ওই পিনকোডে ডেলিভারি করতে পারছি না। অনুগ্রহ করে অন্য একটি ৬ সংখ্যার পিনকোড দিন।",
-        Language.MR: "आम्ही सध्या त्या पिनकोडवर डिलिव्हरी करू शकत नाही. कृपया दुसरा योग्य 6 अंकी पिनकोड पाठवा.",
         Language.TE: "ప్రస్తుతం ఆ పిన్‌కోడ్‌కు డెలివరీ చేయలేము. దయచేసి మరొక 6 అంకెల పిన్‌కోడ్ పంపండి.",
     },
     "never_ordered_check": {
@@ -152,7 +140,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Koi baat nahi! Kabhi-kabhi family member is number se order kar dete hain. Check kar lein; agar nahi hai toh 'return' likhein.",
         Language.TA: "பரவாயில்லை! சில நேரங்களில் குடும்பத்தினர் இந்த எண்ணில் ஆர்டர் செய்திருக்கலாம். சரிபார்க்கவும்; உங்கள் ஆர்டர் இல்லை என்றால் 'return' என அனுப்பவும்.",
         Language.BN: "কোনো সমস্যা নেই! কখনো পরিবারের কেউ এই নম্বর দিয়ে অর্ডার করে থাকেন। একটু দেখে নিন; না হলে 'return' লিখুন।",
-        Language.MR: "काही हरकत नाही! कधीकधी कुटुंबातील सदस्य या नंबरवरून ऑर्डर करतात. कृपया तपासा; तुमची नसल्यास 'return' लिहा.",
         Language.TE: "పర్వాలేదు! కొన్నిసార్లు కుటుంబ సభ్యులు ఈ నంబర్‌తో ఆర్డర్ చేస్తారు. దయచేసి తనిఖీ చేయండి; మీది కాకపోతే 'return' అని పంపండి.",
     },
     "refusal_recovery": {
@@ -161,7 +148,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Samajh gaya! Return se pehle, kya aap dusra delivery din ya online pay karna chahenge? Confirm karne ke liye 'return' likhein.",
         Language.TA: "புரிந்தது! திருப்பி அனுப்பும் முன், வேறு நாள் டெலிவரி அல்லது ஆன்லைன் கட்டணம் வேண்டுமா? திருப்பி அனுப்ப 'return' என உறுதிப்படுத்தவும்.",
         Language.BN: "বুঝলাম! ফেরত পাঠানোর আগে, আপনি কি অন্য কোনো দিন বা অনলাইনে পেমেন্ট করতে চান? ফেরত নিশ্চিত করতে 'return' লিখুন।",
-        Language.MR: "समजले! परत पाठवण्यापूर्वी, तुम्हाला दुसरा दिवस किंवा ऑनलाइन पेमेंट चालेल का? पुष्टीसाठी 'return' लिहा.",
         Language.TE: "అర్థమైంది! తిరిగి పంపే ముందు, వేరే రోజు డెలివరీ లేదా ఆన్‌లైన్ చెల్లింపు కావాలా? నిర్ధారించడానికి 'return' అని పంపండి.",
     },
     "confirm_reattempt": {
@@ -170,7 +156,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Done! Aapki re-delivery {day_label}, {slot} ke liye book ho gayi hai.",
         Language.TA: "முடிந்தது! உங்கள் மறு-டெலிவரி {day_label}, {slot} நேரத்திற்கு பதிவு செய்யப்பட்டது.",
         Language.BN: "হয়ে গেছে! আপনার পুনঃ-ডেলিভারি {day_label}, {slot} সময়ে বুক করা হয়েছে।",
-        Language.MR: "झाले! तुमची पुन्हा डिलिव्हरी {day_label}, {slot} साठी बुक झाली आहे.",
         Language.TE: "పూర్తయింది! మీ రీ-డెలివరీ {day_label}, {slot} కి బుక్ చేయబడింది.",
     },
     "confirm_address": {
@@ -179,7 +164,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Done! Aapka address update ho gaya hai aur courier re-attempt karega.",
         Language.TA: "முடிந்தது! உங்கள் முகவரி புதுப்பிக்கப்பட்டது, கூரியர் மீண்டும் டெலிவரி முயற்சிக்கும்.",
         Language.BN: "হয়ে গেছে! আপনার ঠিকানা আপডেট করা হয়েছে এবং আমাদের কুরিয়ার আবার চেষ্টা করবে।",
-        Language.MR: "झाले! तुमचा पत्ता अपडेट झाला आहे आणि आमचा कुरियर पुन्हा डिलिव्हरीचा प्रयत्न करेल.",
         Language.TE: "పూర్తయింది! మీ చిరునామా అప్‌డేట్ చేయబడింది, కొరియర్ మళ్లీ డెలివరీ ప్రయత్నిస్తుంది.",
     },
     "confirm_prepaid_with_link": {
@@ -188,7 +172,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Done! Yeh raha aapka secure online payment link: {link}",
         Language.TA: "முடிந்தது! உங்கள் பாதுகாப்பான ஆன்லைன் கட்டண லிங்க்: {link}",
         Language.BN: "হয়ে গেছে! এই যে আপনার নিরাপদ অনলাইন পেমেন্ট লিংক: {link}",
-        Language.MR: "झाले! ही तुमची सुरक्षित ऑनलाइन पेमेंट लिंक आहे: {link}",
         Language.TE: "పూర్తయింది! ఇది మీ సురక్షిత ఆన్‌లైన్ చెల్లింపు లింక్: {link}",
     },
     "confirm_prepaid_no_link": {
@@ -197,7 +180,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Done! Aapka order prepaid par switch ho gaya hai. Aapko jald hi secure payment link milega.",
         Language.TA: "முடிந்தது! உங்கள் ஆர்டர் ப்ரீபெய்டாக மாற்றப்பட்டது. பாதுகாப்பான கட்டண லிங்க் விரைவில் வரும்.",
         Language.BN: "হয়ে গেছে! আপনার অর্ডার প্রিপেইড করা হয়েছে। শীঘ্রই আপনি নিরাপদ পেমেন্ট লিংক পাবেন।",
-        Language.MR: "झाले! तुमची ऑर्डर प्रीपेड केली आहे. तुम्हाला लवकरच सुरक्षित पेमेंट लिंक मिळेल.",
         Language.TE: "పూర్తయింది! మీ ఆర్డర్ ప్రీపెయిడ్‌గా మార్చబడింది. సురక్షిత చెల్లింపు లింక్ త్వరలోనే వస్తుంది.",
     },
     "confirm_rto": {
@@ -206,7 +188,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Samajh gaya, order sender ko return kiya ja raha hai. Iske baare mein aur messages nahi aayenge.",
         Language.TA: "புரிந்தது, ஆர்டர் திருப்பி அனுப்பப்படுகிறது. இதைப் பற்றி இனி செய்திகள் வராது.",
         Language.BN: "বুঝলাম, অর্ডারটি প্রেরকের কাছে ফেরত পাঠানো হচ্ছে। এ বিষয়ে আর কোনো মেসেজ পাঠানো হবে না।",
-        Language.MR: "समजले, ऑर्डर परत पाठवली जात आहे. याबद्दल आता आणखी मेसेज येणार नाहीत.",
         Language.TE: "అర్థమైంది, ఆర్డర్ తిరిగి పంపబడుతోంది. దీని గురించి ఇకపై సందేశాలు రావు.",
     },
     "action_failed": {
@@ -215,7 +196,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Main abhi yeh update confirm nahi kar paaya. Maine ise support team ko follow-up ke liye bhej diya hai.",
         Language.TA: "இந்த புதுப்பிப்பை தற்போது உறுதிப்படுத்த முடியவில்லை. எங்கள் குழு உங்களைத் தொடர்பு கொள்ளும்.",
         Language.BN: "আমি এখন এই আপডেটটি নিশ্চিত করতে পারছি না। আমাদের সাপোর্ট টিম ফলো-আপ করবে।",
-        Language.MR: "मी सध्या हे अपडेट निश्चित करू शकलो नाही. मी ते आमच्या सपोर्ट टीमकडे पाठवले आहे.",
         Language.TE: "ఈ అప్‌డేట్‌ను ప్రస్తుతం నిర్ధారించలేకపోయాను. మా సపోర్ట్ టీమ్ మీతో సంప్రదిస్తుంది.",
     },
     "opt_out_confirm": {
@@ -224,7 +204,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Aapko opt-out kar diya gaya hai. Ab aapko hamari taraf se koi aur message nahi aayega.",
         Language.TA: "உங்கள் எண் நீக்கப்பட்டது. எங்களிடமிருந்து இனி செய்திகள் வராது.",
         Language.BN: "আপনাকে অপ্ট-আউট করা হয়েছে। আমাদের থেকে আর কোনো মেসেজ পাবেন না।",
-        Language.MR: "तुम्हाला ऑप्ट-आउट केले आहे. आता आमच्याकडून आणखी मेसेज येणार नाहीत.",
         Language.TE: "మిమ్మల్ని ఆప్ట్-అవుట్ చేసాము. ఇకపై మా నుండి సందేశాలు రావు.",
     },
     "close_politely": {
@@ -233,7 +212,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Takleef ke liye sorry. Zarurat ho toh hamari support team madad karegi. Hum yeh chat yahin band kar rahe hain.",
         Language.TA: "சிரமத்திற்கு மன்னிக்கவும். தேவைப்பட்டால் எங்கள் உதவி குழு உதவும். இந்த உரையாடலை இத்துடன் முடிக்கிறோம்.",
         Language.BN: "অসুবিধার জন্য দুঃখিত। প্রয়োজনে আমাদের সাপোর্ট টিম সাহায্য করবে। এই কথোপকথন এখানেই শেষ করছি।",
-        Language.MR: "गैरसोयीबद्दल क्षमस्व. गरज असल्यास आमची सपोर्ट टीम मदत करेल. आम्ही ही चर्चा येथेच थांबवत आहोत.",
         Language.TE: "అసౌకర్యానికి క్షమించండి. అవసరమైతే మా సపోర్ట్ టీమ్ సహాయం చేస్తుంది. ఈ సంభాషణను ఇక్కడితో ముగిస్తున్నాము.",
     },
     "redirect": {
@@ -242,7 +220,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Main sirf is delivery mein madad kar sakta hoon. Reply 1 = naya din, 2 = online pay, 3 = address fix, 4 = return.",
         Language.TA: "இந்த டெலிவரி குறித்து மட்டுமே உதவ முடியும். 1 = வேறு நாள், 2 = ஆன்லைன் கட்டணம், 3 = முகவரி மாற்றம், 4 = திருப்பி அனுப்பு.",
         Language.BN: "আমি শুধুমাত্র এই ডেলিভারি নিয়ে সাহায্য করতে পারি। 1 = নতুন দিন, 2 = অনলাইন পেমেন্ট, 3 = ঠিকানা পরিবর্তন, 4 = ফেরত।",
-        Language.MR: "मी फक्त या डिलिव्हरीसाठी मदत करू शकतो. 1 = नवीन दिवस, 2 = ऑनलाइन पेमेंट, 3 = पत्ता बदला, 4 = परत पाठवा.",
         Language.TE: "నేను ఈ డెలివరీ గురించి మాత్రమే సహాయం చేయగలను. 1 = కొత్త రోజు, 2 = ఆన్‌లైన్ చెల్లింపు, 3 = చిరునామా మార్పు, 4 = రిటర్న్.",
     },
     "no_promise": {
@@ -251,7 +228,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Main yahan woh arrange nahi kar sakta. Main dusra delivery din, address update ya return arrange kar sakta hoon.",
         Language.TA: "இங்கே அதைச் செய்ய முடியாது. வேறு டெலிவரி நாள், முகவரி மாற்றம் அல்லது திருப்பி அனுப்புவதற்கு உதவ முடியும்.",
         Language.BN: "আমি এখানে সেটি করতে পারি না। আমি অন্য ডেলিভারি দিন, ঠিকানা আপডেট বা ফেরত পাঠানোর ব্যবস্থা করতে পারি।",
-        Language.MR: "मी येथे ते करू शकत नाही. मी दुसरा डिलिव्हरी दिवस, पत्ता अपडेट किंवा परत पाठवण्याची व्यवस्था करू शकतो.",
         Language.TE: "నేను ఇక్కడ అది చేయలేను. వేరే డెలివరీ రోజు, చిరునామా అప్‌డేట్ లేదా తిరిగి పంపడంలో సహాయం చేయగలను.",
     },
     "reminder": {
@@ -260,7 +236,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Aapki {brand} delivery par ek gentle reminder. Reply 1 = naya din, 2 = online pay, 3 = address fix, 4 = return.",
         Language.TA: "உங்கள் {brand} டெலிவரி குறித்த நினைவூட்டல். 1 = வேறு நாள், 2 = ஆன்லைன் கட்டணம், 3 = முகவரி மாற்றம், 4 = திருப்பி அனுப்பு.",
         Language.BN: "আপনার {brand} ডেলিভারি নিয়ে একটি ছোট রিমাইন্ডার। 1 = নতুন দিন, 2 = অনলাইন পেমেন্ট, 3 = ঠিকানা পরিবর্তন, 4 = ফেরত।",
-        Language.MR: "तुमच्या {brand} डिलिव्हरीसाठी एक छोटा रिमाइंडर. 1 = नवीन दिवस, 2 = ऑनलाइन पेमेंट, 3 = पत्ता बदला, 4 = परत पाठवा.",
         Language.TE: "మీ {brand} డెలివరీ గురించి చిన్న రిమైండర్. 1 = కొత్త రోజు, 2 = ఆన్‌లైన్ చెల్లింపు, 3 = చిరునామా మార్పు, 4 = రిటర్న్.",
     },
     "handoff_no_reply": {
@@ -269,7 +244,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Reminder ke baad koi reply nahi mila; ops team ko handoff kiya gaya.",
         Language.TA: "நினைவூட்டலுக்குப் பிறகு பதில் இல்லை; ops குழுவிற்கு அனுப்பப்பட்டது.",
         Language.BN: "রিমাইন্ডারের পর কোনো উত্তর পাওয়া যায়নি; অপস টিমে পাঠানো হয়েছে।",
-        Language.MR: "रिमाइंडरनंतर उत्तर मिळाले नाही; ऑप्स टीमकडे सोपवले.",
         Language.TE: "రిమైండర్ తర్వాత స్పందన లేదు; ఆప్స్ టీమ్‌కు పంపబడింది.",
     },
     "fallback_menu": {
@@ -278,7 +252,6 @@ TEMPLATES: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Sorry, main samajh nahi paaya. Reply 1 = naya din, 2 = online pay, 3 = address fix, 4 = return.",
         Language.TA: "மன்னிக்கவும், புரியவில்லை. 1 = வேறு நாள், 2 = ஆன்லைன் கட்டணம், 3 = முகவரி மாற்றம், 4 = திருப்பி அனுப்பு.",
         Language.BN: "দুঃখিত, আমি ঠিক বুঝতে পারিনি। 1 = নতুন দিন, 2 = অনলাইন পেমেন্ট, 3 = ঠিকানা পরিবর্তন, 4 = ফেরত।",
-        Language.MR: "क्षमस्व, मला समजले नाही. 1 = नवीन दिवस, 2 = ऑनलाइन पेमेंट, 3 = पत्ता बदला, 4 = परत पाठवा.",
         Language.TE: "క్షమించండి, నాకు అర్థం కాలేదు. 1 = కొత్త రోజు, 2 = ఆన్‌లైన్ చెల్లింపు, 3 = చిరునామా మార్పు, 4 = రిటర్న్.",
     },
 }
