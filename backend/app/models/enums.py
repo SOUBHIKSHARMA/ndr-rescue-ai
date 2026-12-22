@@ -48,6 +48,9 @@ class Language(StrEnum):
     HI = "hi"
     HINGLISH = "hinglish"
     TA = "ta"
+    BN = "bn"
+    MR = "mr"
+    TE = "te"
 
 
 class Channel(StrEnum):

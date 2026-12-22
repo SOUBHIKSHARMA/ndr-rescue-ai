@@ -1,4 +1,4 @@
-"""Rule-based message interpreter (deterministic; Claude sits behind this in S7)."""
+"""Rule-based message interpreter across EN/HI/Hinglish/TA/BN/MR/TE (Claude sits behind this in S7)."""
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 import re
@@ -11,13 +11,13 @@ from app.safety.optout import is_stop
 IST = ZoneInfo("Asia/Kolkata")
 
 _WEEKDAYS: dict[str, int] = {
-    "monday": 0, "mon": 0, "somwar": 0, "सोमवार": 0,
-    "tuesday": 1, "tue": 1, "mangalwar": 1, "मंगलवार": 1,
-    "wednesday": 2, "wed": 2, "budhwar": 2, "बुधवार": 2,
-    "thursday": 3, "thu": 3, "guruwar": 3, "गुरुवार": 3,
-    "friday": 4, "fri": 4, "shukrawar": 4, "शुक्रवार": 4,
-    "saturday": 5, "sat": 5, "shaniwar": 5, "शनिवार": 5,
-    "sunday": 6, "sun": 6, "raviwar": 6, "रविवार": 6, "ஞாயிறு": 6,
+    "monday": 0, "mon": 0, "somwar": 0, "सोमवार": 0, "সোমবার": 0, "సోమవారం": 0,
+    "tuesday": 1, "tue": 1, "mangalwar": 1, "मंगलवार": 1, "মঙ্গলবার": 1, "మంగళవారం": 1,
+    "wednesday": 2, "wed": 2, "budhwar": 2, "बुधवार": 2, "বুধবার": 2, "బుధవారం": 2,
+    "thursday": 3, "thu": 3, "guruwar": 3, "गुरुवार": 3, "বৃহস্পতিবার": 3, "గురువారం": 3,
+    "friday": 4, "fri": 4, "shukrawar": 4, "शुक्रवार": 4, "শুক্রবার": 4, "శుక్రవారం": 4,
+    "saturday": 5, "sat": 5, "shaniwar": 5, "शनिवार": 5, "শনিবার": 5, "శనివారం": 5,
+    "sunday": 6, "sun": 6, "raviwar": 6, "रविवार": 6, "रविवारी": 6, "ஞாயிறு": 6, "রবিবার": 6, "ఆదివారం": 6,
 }
 
 _MONTHS: dict[str, int] = {
@@ -27,21 +27,39 @@ _MONTHS: dict[str, int] = {
     "oct": 10, "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
 }
 
-_PREPAID_TERMS = ("online", "upi", "pay online", "link", "prepaid", "card", "ऑनलाइन", "ஆன்லைன்")
+_PREPAID_TERMS = (
+    "online", "upi", "pay online", "link", "prepaid", "card",
+    "ऑनलाइन", "ऑनलाईन", "ஆன்லைன்", "অনলাইন", "ఆన్‌లైన్", "ఆన్లైన్",
+)
 _NEVER_ORDERED_TERMS = (
     "never ordered", "didn't order", "did not order", "not my order",
-    "maine order nahi kiya", "order nahi kiya", "मैंने ऑर्डर नहीं किया", "நான் ஆர்டர் செய்யவில்லை",
+    "maine order nahi kiya", "order nahi kiya", "मैंने ऑर्डर नहीं किया",
+    "நான் ஆர்டர் செய்யவில்லை",
+    "আমি অর্ডার করিনি",
+    "मी ऑर्डर केली नाही",
+    "నేను ఆర్డర్ చేయలేదు",
 )
 _REFUSE_TERMS = (
     "don't want", "dont want", "cancel", "return it", "return", "rto",
     "nahi chahiye", "नहीं चाहिए", "वापस", "வேண்டாம்", "திருப்பி",
+    "লাগবে না", "ফেরত", "নকো", "नको", "परत", "వద్దు", "వెనక్కి",
 )
 _ADDRESS_CUES = (
     "address", "flat", "house", "h.no", "near", "landmark", "opposite", "opp",
-    "behind", "pincode", "pin code", "makan", "पता", "मकान", "முகவரி", "வீடு",
+    "behind", "pincode", "pin code", "makan",
+    "पता", "मकान", "पत्ता", "घर",
+    "முகவரி", "வீடு",
+    "ঠিকানা", "বাড়ি",
+    "చిరునామా", "ఇల్లు",
 )
-_AFFIRM_TERMS = {"yes", "yeah", "yep", "haan", "ha", "ji", "ok", "okay", "sure", "sari", "seri", "ஆம்", "हां", "हाँ"}
-_DENY_TERMS = {"no", "nope", "nah", "nahi", "nahin", "illa", "illai", "नहीं", "இல்லை"}
+_AFFIRM_TERMS = {
+    "yes", "yeah", "yep", "haan", "ha", "ji", "ok", "okay", "sure", "sari", "seri",
+    "ஆம்", "हां", "हाँ", "होय", "হ্যাঁ", "అవును",
+}
+_DENY_TERMS = {
+    "no", "nope", "nah", "nahi", "nahin", "illa", "illai",
+    "नहीं", "இல்லை", "नाही", "না", "కాదు", "లేదు",
+}
 _DELIVERY_VOCAB = (
     "order", "delivery", "deliver", "parcel", "package", "slot", "day", "time",
     "address", "pin", "pay", "cod", "cash", "return", "cancel", "courier", "book",
@@ -69,11 +87,11 @@ def _to_ist_date(now: datetime) -> date:
 
 def extract_slot(text: str) -> str | None:
     low = (text or "").lower()
-    if any(k in low for k in ("morning", "subah", "सुबह", "kaalai", "காலை")):
+    if any(k in low for k in ("morning", "subah", "सुबह", "सकाळी", "sakaali", "kaalai", "காலை", "সকাল", "sokaal", "ఉదయం")):
         return "morning"
-    if any(k in low for k in ("afternoon", "dopahar", "दोपहर", "madhiyam", "மதியம்")):
+    if any(k in low for k in ("afternoon", "dopahar", "दोपहर", "दुपारी", "dupari", "madhiyam", "மதியம்", "দুপুর", "dupur", "మధ్యాహ్నం", "madhyahnam")):
         return "afternoon"
-    if any(k in low for k in ("evening", "shaam", "शाम", "maalai", "மாலை")):
+    if any(k in low for k in ("evening", "shaam", "शाम", "संध्याकाळी", "sandhyakali", "maalai", "மாலை", "সন্ধ্যা", "বিকেল", "sondhya", "bikel", "సాయంత్రం", "saayantram")):
         return "evening"
     return None
 
@@ -82,11 +100,15 @@ def extract_date(text: str, now: datetime) -> date | None:
     low = (text or "").lower()
     today = _to_ist_date(now)
 
-    if any(k in low for k in ("day after tomorrow", "day after", "parso", "परसों", "நாளை மறுநாள்")):
+    if any(k in low for k in ("day after tomorrow", "day after", "parso", "परसों", "परवा", "parva", "நாளை மறுநாள்", "পরশু", "porshu", "ఎల్లుండి", "ellundi")):
         return today + timedelta(days=2)
-    if any(k in low for k in ("tomorrow", "naalaikku", "naalai", "நாளை")) or re.search(r"\bkal\b", low) or "कल" in low:
+    if (
+        any(k in low for k in ("tomorrow", "naalaikku", "naalai", "நாளை", "আগামীকাল", "কাল", "kaal", "উদ্যা", "उद्या", "udya", "రేపు", "repu"))
+        or re.search(r"\bkal\b", low)
+        or "कल" in low
+    ):
         return today + timedelta(days=1)
-    if any(k in low for k in ("today", "आज", "இன்று")) or re.search(r"\baaj\b", low):
+    if any(k in low for k in ("today", "आज", "இன்று", "আজকে", "আজ", "aajke", "ఈరోజు", "eroju")) or re.search(r"\baaj\b", low):
         return today
 
     for name, wd in _WEEKDAYS.items():

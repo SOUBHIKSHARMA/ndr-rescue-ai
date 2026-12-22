@@ -1,10 +1,11 @@
-"""Abuse detection and forbidden-promise guards (no refunds/discounts/free delivery)."""
+"""Abuse detection and forbidden-promise guards across EN/HI/Hinglish/TA/BN/MR/TE."""
 from pathlib import Path
 import re
 
 _ABUSE_FILE = Path(__file__).with_name("abuse_terms.txt")
 
 COMPENSATION_TERMS: tuple[str, ...] = (
+    # EN / Hinglish
     "refund",
     "money back",
     "paisa wapas",
@@ -15,13 +16,29 @@ COMPENSATION_TERMS: tuple[str, ...] = (
     "voucher",
     "free delivery",
     "compensation",
+    # Hindi
     "रिफंड",
     "पैसे वापस",
     "छूट",
     "डिस्काउंट",
+    # Tamil
     "பணம் திரும்ப",
     "தள்ளுபடி",
     "ரீஃபண்ட்",
+    # Bangla
+    "রিফান্ড",
+    "টাকা ফেরত",
+    "ডিসকাউন্ট",
+    "ছাড়",
+    # Marathi
+    "परतावा",
+    "पैसे परत",
+    "सवलत",
+    # Telugu
+    "రీఫండ్",
+    "డబ్బు వెనక్కి",
+    "డిస్కౌంట్",
+    "తగ్గింపు",
 )
 
 OUTBOUND_FORBIDDEN_TERMS: tuple[str, ...] = COMPENSATION_TERMS + (

@@ -1,4 +1,4 @@
-"""STOP / opt-out detection across EN, Hinglish, Hindi (Devanagari) and Tamil.
+"""STOP / opt-out detection across EN, Hinglish, HI, TA, Bangla, Marathi, and Telugu.
 
 Note: phrases should be reviewed by native speakers before production launch.
 """
@@ -6,6 +6,7 @@ import re
 import unicodedata
 
 STOP_PHRASES: tuple[str, ...] = (
+    # English / Hinglish
     "stop",
     "stop messages",
     "stop messaging",
@@ -17,12 +18,33 @@ STOP_PHRASES: tuple[str, ...] = (
     "message mat bhejo",
     "mat bhejo",
     "msg mat bhejo",
+    # Hindi
     "बंद करो",
     "मैसेज मत भेजो",
     "मत भेजो",
+    # Tamil
     "நிறுத்து",
     "நிறுத்துங்கள்",
     "மெசேஜ் அனுப்பாதீர்கள்",
+    # Bangla / Banglish
+    "বন্ধ করো",
+    "বন্ধ করুন",
+    "মেসেজ পাঠাবেন না",
+    "পাঠাবেন না",
+    "bondho koro",
+    "message pathaben na",
+    # Marathi
+    "थांबवा",
+    "मेसेज पाठवू नका",
+    "पाठवू नका",
+    "बंद करा",
+    "thambva",
+    # Telugu
+    "ఆపండి",
+    "ఆపు",
+    "మెసేజ్ పంపకండి",
+    "పంపకండి",
+    "aapandi",
 )
 
 _WS_RE = re.compile(r"\s+")

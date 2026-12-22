@@ -8,7 +8,11 @@ _PIN6_RE = re.compile(r"(?<!\d)(\d{6})(?!\d)")
 _PIN5_RE = re.compile(r"(?<!\d)(\d{5})(?!\d)")
 _LANDMARK_CUE_RE = re.compile(
     r"(?:(?:^|[\s,.;])(?:near|opposite|opp\.?|behind|next to|beside|in front of|"
-    r"ke paas|ke saamne|ke peeche|के पास|के सामने|के पीछे|அருகில்|எதிரில்|பின்னால்)\s+)"
+    r"ke paas|ke saamne|ke peeche|के पास|के सामने|के पीछे|"
+    r"அருகில்|எதிரில்|பின்னால்|"
+    r"কাছে|সামনে|পিছনে|"
+    r"जवळ|समोर|मागे|"
+    r"దగ్గర|ఎదురుగా|వెనుక)\s+)"
     r"([^,.\n]+)",
     flags=re.IGNORECASE,
 )
@@ -17,7 +21,7 @@ _FILLER_RE = re.compile(
     flags=re.IGNORECASE,
 )
 _HOUSE_CUE_RE = re.compile(
-    r"(?:\d|house|flat|h\.?\s*no|#\s*\d|makan|plot|apt|apartment|मकान|வீடு)",
+    r"(?:\d|house|flat|h\.?\s*no|#\s*\d|makan|plot|apt|apartment|मकान|வீடு|বাড়ি|घर|ఇల్లు)",
     flags=re.IGNORECASE,
 )
 
