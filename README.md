@@ -3,7 +3,7 @@
 AI-assisted delivery recovery for failed deliveries (NDRs). It contacts customers in English, Hindi, Hinglish and Tamil, captures a structured outcome, validates it against business rules, and writes it back to the TMS exactly once. Built for Dellivery's NDR pilot (FDE Round 2).
 
 ## Status
-Work in progress. Completed: S1 (scaffold), S2 (TMS sandbox contract verified), S3 (database schema and safety constraints).
+Work in progress. Completed: S1 (scaffold), S2 (TMS sandbox contract verified), S3 (database schema and safety constraints), S4 (TMS client with rate limiting, retries/backoff, pagination, idempotency, and lost-response reconciliation).
 
 ## Local setup (Windows 11, PowerShell)
 Prerequisites: Python 3.12, Node.js LTS, PostgreSQL (17 or 18).
@@ -38,7 +38,7 @@ Console: http://localhost:3000
 | TMS sandbox contract verified (shapes only, no PII) - see docs/tms-contract.md | Done (S2) |
 | Database schema: shipments, NDR cases, conversations, messages, outcomes, write-back outbox, timeline, jobs, audit logs | Done (S3) |
 | Database-level safety rules (one committed outcome per case, max one reminder, unique idempotency keys, required data source) | Done (S3) |
-| TMS client (pagination, rate limit, retries, idempotency, lost-response handling) | Planned (S4) |
+| TMS client (pagination, rate limit, retries, idempotency, lost-response handling) | Done (S4) |
 | Conversation agent (English, Hindi, Hinglish, Tamil) | Planned |
 | Write-back + per-shipment timeline | Planned |
 | Operations console (shipments, conversations, takeover, metrics) | Planned |
@@ -54,6 +54,9 @@ Console: http://localhost:3000
 | 2026-12-22 | S2 | Manual: TMS sandbox write probes on a synthetic NDR - repeated Idempotency-Key returned identical response | Pass |
 | 2026-12-22 | S3 | pytest: health endpoint reports database ok | Pass |
 | 2026-12-22 | S3 | pytest: 8 database constraint tests (data source required and validated, no duplicate AWB per tenant, one committed outcome per case, max one reminder, one write-back per case/action, unique idempotency key) | Pass |
+| 2026-12-22 | S4 | pytest: 10 retry/backoff and per-tenant rate limiter tests (Retry-After seconds & HTTP-date, cap, jitter, 25/60s rolling window, 429 penalty) | Pass |
+| 2026-12-22 | S4 | pytest: 13 TmsClient MockTransport tests (pagination, max_pages, 500/429 retries, 404/409/422 mapping, digit masking, idempotency header reuse, auth secret hygiene, pincode booleans) | Pass |
+| 2026-12-22 | S4 | pytest: 10 idempotency and lost-response tests (stable bounded keys, timeout-after-apply dedupe, RECONCILED/AMBIGUOUS paths, is_applied for all 5 actions, 422 skips reconcile) | Pass |
 
 ## AI usage log
 | Date | Tool | Used for | Human verification |
@@ -62,6 +65,7 @@ Console: http://localhost:3000
 | 2026-12-22 | Claude (Anthropic) | S1 scaffold code and setup commands | Run and tested locally |
 | 2026-12-22 | Antigravity (Google) | S2 TMS sandbox probe scripts and contract notes | Probes run against the sandbox; shapes reviewed |
 | 2026-12-22 | Claude (Anthropic) | S3 database models, migration and constraint tests | Migration applied locally; 10 tests passing |
+| 2026-12-22 | Antigravity (Google) | S4 TMS client code (retry, rate limiter, contracts, client, idempotency, reconcile) and tests | 43 tests run and passing locally |
 
 ## Data and privacy
 Pilot data contains customer PII. It is kept only in backend/data/ (git-ignored), is never committed, and is never sent to third-party AI services. Secrets live only in local .env files, which are git-ignored. TMS probe output records field names and types only, never values.
