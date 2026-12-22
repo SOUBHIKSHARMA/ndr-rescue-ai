@@ -1,0 +1,23 @@
+# Secrets - never commit
+.env
+.env.*
+!.env.example
+
+# Pilot data contains customer PII - never commit
+backend/data/
+backend/evals/results/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
