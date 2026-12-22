@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     eval_api_enabled: bool = False
 
+    # Secrets: never logged, never returned by any endpoint.
+    database_url: str | None = None
+    tms_base_url: str = "https://d2fx6o52qv8n2b.cloudfront.net"
+    tms_tenant_id: str | None = None
+    tms_api_key: str | None = None
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
