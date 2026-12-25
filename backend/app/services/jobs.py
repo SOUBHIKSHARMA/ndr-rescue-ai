@@ -1,4 +1,5 @@
 """Due-job runner using SELECT ... FOR UPDATE SKIP LOCKED (no Celery/Redis)."""
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 import uuid
 
@@ -10,14 +11,21 @@ from app.models.enums import (
     AttentionReason, CaseStatus, ConversationMode, ConversationStage, EventActor,
     JobStatus, OutcomeType,
 )
-from app.models.ops import Job
+from app.models.ops import Job, TmsWriteback
 from app.models.shipments import NdrCase, Shipment
 from app.services.conversation_engine import ConversationEngine
 from app.services.timeline import add_event
+from app.services.tms_executor import WRITEBACK_RETRY_JOB
 
 
-def run_due_jobs(session: Session, engine: ConversationEngine, now: datetime | None = None, limit: int = 50) -> int:
-    """Claim and run due reminder/handoff jobs. Returns count processed."""
+def run_due_jobs(
+    session: Session,
+    engine: ConversationEngine,
+    now: datetime | None = None,
+    limit: int = 50,
+    writeback_retry: Callable[[TmsWriteback], object] | None = None,
+) -> int:
+    """Claim and run due jobs (reminders, no-reply hand-offs, TMS write-back retries). Returns count processed."""
     ts = now or datetime.now(timezone.utc)
     jobs = session.execute(
         select(Job)
@@ -33,6 +41,20 @@ def run_due_jobs(session: Session, engine: ConversationEngine, now: datetime | N
         job.locked_at = ts
         job.attempts += 1
         try:
+            if job.type == WRITEBACK_RETRY_JOB:
+                if writeback_retry is None:
+                    # This runner can't reach the TMS: leave the job for one that can.
+                    job.status = JobStatus.QUEUED
+                    job.run_at = ts + timedelta(minutes=5)
+                else:
+                    job.status = JobStatus.DONE  # mark done first so a follow-up retry can be queued
+                    session.flush()
+                    row = session.get(TmsWriteback, uuid.UUID(str(job.payload.get("writeback_id"))))
+                    if row is not None:
+                        writeback_retry(row)
+                processed += 1
+                continue
+
             conv_id = uuid.UUID(str(job.payload.get("conversation_id")))
             conv = session.get(Conversation, conv_id)
             if conv is None or conv.stage == ConversationStage.CLOSED or conv.mode != ConversationMode.AI:

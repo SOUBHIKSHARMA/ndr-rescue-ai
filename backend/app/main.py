@@ -1,4 +1,6 @@
 """FastAPI entry point."""
+import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI
@@ -7,10 +9,40 @@ from pydantic import BaseModel
 
 from app.config import get_settings
 from app.db import database_status
+from app.safety.pii import PiiMaskingFilter
 
 settings = get_settings()
 
-app = FastAPI(title=settings.app_name, version=settings.app_version)
+
+def install_pii_filter() -> None:
+    """Mask phone numbers, pincodes, emails and long digit runs in EVERY log line (M6).
+
+    Filters on a logger don't apply to records passed up from child loggers, so the filter is added
+    to the handlers that actually write output.
+    """
+    if not logging.getLogger().handlers:
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    for name in ("", "uvicorn", "uvicorn.error", "uvicorn.access"):
+        for handler in logging.getLogger(name).handlers:
+            if not any(isinstance(f, PiiMaskingFilter) for f in handler.filters):
+                handler.addFilter(PiiMaskingFilter())
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    install_pii_filter()
+    worker = None
+    if settings.worker_enabled and settings.tms_api_key and settings.tms_tenant_id and settings.phone_hash_salt:
+        from app.worker import BackgroundWorker
+
+        worker = BackgroundWorker(settings)
+        worker.start()
+    yield
+    if worker is not None:
+        worker.stop()
+
+
+app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
 
 # Allow the Next.js console (a different origin) to call this API from the browser.
 app.add_middleware(
@@ -27,6 +59,7 @@ class HealthResponse(BaseModel):
     version: str
     environment: str
     database: str
+    worker: str
     time: datetime
 
 
@@ -40,5 +73,6 @@ def health() -> HealthResponse:
         version=settings.app_version,
         environment=settings.app_env,
         database=db,
+        worker="enabled" if settings.worker_enabled else "disabled",
         time=datetime.now(timezone.utc),
     )

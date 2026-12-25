@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     handoff_delay_minutes: int = 60
     app_timezone: str = "Asia/Kolkata"
 
+    # Background worker (sync every 5 min, due jobs every 30 s). Off by default; turn on in deployment.
+    worker_enabled: bool = False
+    sync_interval_seconds: int = 300
+    jobs_interval_seconds: int = 30
+    initiate_batch_size: int = 200
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
