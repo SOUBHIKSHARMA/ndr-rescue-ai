@@ -3,7 +3,7 @@
 AI-assisted delivery recovery for failed deliveries (NDRs). It contacts customers in English, Hindi, Hinglish, Tamil, Bangla and Telugu, captures a structured outcome, validates it against business rules, and writes it back to the TMS exactly once. Built for Dellivery's NDR pilot (FDE Round 2).
 
 ## Status
-Work in progress. Completed: S1 (scaffold), S2 (TMS sandbox contract verified), S3 (database schema and safety constraints), S4 (TMS client with rate limiting, retries/backoff, pagination, idempotency, and lost-response reconciliation), S5 (NDR intake sync + deterministic 6-language conversation engine and safety guards), S6 (real TMS write-backs via outbox, background worker, PII log filter).
+Work in progress. Completed: S1 (scaffold), S2 (TMS sandbox contract verified), S3 (database schema and safety constraints), S4 (TMS client with rate limiting, retries/backoff, pagination, idempotency, and lost-response reconciliation), S5 (NDR intake sync + deterministic 6-language conversation engine and safety guards), S6 (real TMS write-backs via outbox, background worker, PII log filter), S8 (official eval API with encrypted evaluator keys and synchronous write-backs).
 
 ## Local setup (Windows 11, PowerShell)
 Prerequisites: Python 3.12, Node.js LTS, PostgreSQL (17 or 18).
@@ -36,14 +36,14 @@ Console: http://localhost:3000
 |---|---|
 | Backend health endpoint (with database & worker check) + console scaffold | Done (S1, S3, S6) |
 | TMS sandbox contract verified (shapes only, no PII) - see docs/tms-contract.md | Done (S2) |
-| Database schema: shipments, NDR cases, conversations, messages, outcomes, write-back outbox, timeline, jobs, audit logs | Done (S3) |
+| Database schema: shipments, NDR cases, conversations, messages, outcomes, write-back outbox, timeline, jobs, audit logs, encrypted tenant credentials | Done (S3, S8) |
 | Database-level safety rules (one committed outcome per case, max one reminder, unique idempotency keys, required data source) | Done (S3) |
 | TMS client (pagination, rate limit, retries, idempotency, lost-response handling) | Done (S4) |
 | NDR intake sync (GET /v1/ndr polling, upsert, 30-min SLA, SyncRun/TmsCall logs) | Done (S5) |
 | Deterministic conversation engine (English, Hindi, Hinglish, Tamil, Bangla, Telugu; slot/address/pincode validation, prepaid, refusal/never-ordered recovery, STOP, polite close, single reminder) | Done (S5+) |
 | TMS write-backs via outbox (idempotent, lost-response reconciliation, TMS-only writes), background worker, PII log masking | Done (S6) |
-| Operations console (shipments, conversations, takeover, metrics) | Planned |
-| Evaluation API (/api/eval/*) | Planned (S8) |
+| Official eval API (/api/eval/*), encrypted evaluator keys, synchronous write-backs | Done (S8) |
+| Operations console (shipments, conversations, takeover, metrics) | Planned (S9) |
 | Evaluation harness (300 conversations) | Planned |
 
 ## Test log
@@ -65,6 +65,8 @@ Console: http://localhost:3000
 | 2026-12-22 | S5+ | pytest: 16 bonus language tests for Bangla (bn), Marathi (mr), and Telugu (te) — detection, openings, one-turn reschedules, STOP, and 7-language × 27-template safety audit — 111 total passing | Pass |
 | 2026-12-22 | S5+ | pytest: Marathi removed; 16 tests verify Bangla (bn), Telugu (te), 5 Hindi Devanagari phrases → Language.HI, and 6-language × 27-template safety audit — 111 total passing | Pass |
 | 2026-12-25 | S6 | pytest: 13 S6 write-back tests; 124 total | Pass |
+| 2026-12-25 | S8 | pytest: 8 eval API tests + 1 hosting DB URL test (with uvicorn-safe PII log filter & DB-isolated queries); 133 total | Pass |
+| 2026-12-25 | S8 | Live: scripts.eval_smoke against local backend + real TMS sandbox (DLVC2A7100000) — exact contract keys, reattempt confirmed and verified in TMS (2026-12-26 evening) | Pass |
 
 ## AI usage log
 | Date | Tool | Used for | Human verification |
@@ -79,6 +81,8 @@ Console: http://localhost:3000
 | 2026-12-22 | Antigravity (Google) | Removed Marathi (mr) to avoid Hindi/Marathi Devanagari misdetection; added Hindi Devanagari detection tests | 111 tests passing locally |
 | 2026-12-25 | Claude (Anthropic) | S6 code, tested in a sandbox copy | Applied and verified locally with Antigravity; 124 tests passing |
 | 2026-12-25 | Antigravity (Google) | S6 applied and verified locally (outbox write-backs, worker, PII log filter, README) | 124 tests passing locally |
+| 2026-12-25 | Claude (Anthropic) | S8 code, tested in a sandbox copy | Applied and verified locally with Antigravity; 133 tests + live eval_smoke passing |
+| 2026-12-25 | Antigravity (Google) | S8 applied and verified locally (eval API, Fernet encryption, DB URL normaliser, uvicorn PII filter fix, live smoke check, README) | 133 tests + live eval_smoke passing |
 
 ## Data and privacy
 Pilot data contains customer PII. It is kept only in backend/data/ (git-ignored), is never committed, and is never sent to third-party AI services. Secrets live only in local .env files, which are git-ignored. TMS probe output records field names and types only, never values.

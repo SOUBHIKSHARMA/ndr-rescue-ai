@@ -1,9 +1,14 @@
 """Builds the real runtime pieces (TMS client, engine, executor) from settings. Shared by the worker and the APIs."""
 from datetime import datetime, timezone
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.models.credentials import TenantCredential
+from app.models.ops import TmsWriteback
+from app.models.shipments import NdrCase
+from app.safety.secrets import decrypt_secret
 from app.services.conversation_engine import ConversationEngine
 from app.services.tms_executor import TmsExecutor
 from app.tms.client import CallRecord, TmsClient
@@ -54,3 +59,27 @@ def make_engine(
         settings=settings,
     )
     return engine, executor
+
+
+def retry_writeback_any_tenant(
+    session: Session,
+    settings: Settings,
+    row: TmsWriteback,
+    *,
+    default_executor: TmsExecutor,
+) -> None:
+    """Background retry for a write-back of ANY tenant: ours uses our key; eval tenants use their stored (encrypted) key."""
+    case = session.get(NdrCase, row.ndr_case_id)
+    if case is None:
+        return
+    if case.tenant_ref == settings.tms_tenant_id:
+        default_executor.retry(row)
+        return
+    credential = session.execute(
+        select(TenantCredential).where(TenantCredential.tenant_ref == case.tenant_ref)
+    ).scalar_one_or_none()
+    if credential is None or not settings.app_encryption_key:
+        return  # cannot reach that tenant; the row stays visible for ops
+    api_key = decrypt_secret(credential.api_key_encrypted, settings.app_encryption_key)
+    with make_tms_client(settings, api_key=api_key, tenant_ref=case.tenant_ref) as client:
+        TmsExecutor(session, client, durable=False).retry(row)

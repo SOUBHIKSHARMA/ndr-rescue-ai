@@ -1,6 +1,7 @@
 """Application settings, read from environment variables (and backend/.env locally)."""
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,6 +20,10 @@ class Settings(BaseSettings):
     tms_tenant_id: str | None = None
     tms_api_key: str | None = None
     phone_hash_salt: str | None = None
+    app_encryption_key: str | None = None  # Fernet key: encrypts evaluator TMS keys at rest
+
+    # Eval API: TMS calls made inside a request use a shorter timeout so replies stay fast.
+    eval_tms_timeout_seconds: float = 10.0
 
     # Timing / conversation settings
     reminder_delay_minutes: int = 60
@@ -30,6 +35,16 @@ class Settings(BaseSettings):
     sync_interval_seconds: int = 300
     jobs_interval_seconds: int = 30
     initiate_batch_size: int = 200
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg_driver(cls, value: str | None) -> str | None:
+        """Hosting providers give 'postgres://...' URLs; SQLAlchemy needs 'postgresql+psycopg://...'."""
+        if value and value.startswith("postgres://"):
+            return "postgresql+psycopg://" + value[len("postgres://"):]
+        if value and value.startswith("postgresql://"):
+            return "postgresql+psycopg://" + value[len("postgresql://"):]
+        return value
 
     @property
     def cors_origin_list(self) -> list[str]:

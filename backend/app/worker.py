@@ -12,7 +12,7 @@ from app.config import Settings
 from app.db import SessionLocal
 from app.services.initiation import initiate_new_cases
 from app.services.jobs import run_due_jobs
-from app.services.runtime import make_engine, make_tms_client
+from app.services.runtime import make_engine, make_tms_client, retry_writeback_any_tenant
 from app.services.sync import sync_open_ndrs
 from app.services.tms_executor import record_calls
 from app.tms.client import CallRecord
@@ -71,7 +71,11 @@ class BackgroundWorker:
         calls: list[CallRecord] = []
         with SessionLocal() as session, make_tms_client(self.settings, call_buffer=calls) as client:
             engine, executor = make_engine(session, client, self.settings, call_buffer=calls, durable=False)
-            processed = run_due_jobs(session, engine, writeback_retry=executor.retry)
+            processed = run_due_jobs(
+                session, engine,
+                writeback_retry=lambda row: retry_writeback_any_tenant(
+                    session, self.settings, row, default_executor=executor),
+            )
             record_calls(session, self.settings.tms_tenant_id, calls)
             session.commit()
             if processed:

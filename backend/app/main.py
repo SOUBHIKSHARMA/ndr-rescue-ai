@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.api.eval import router as eval_router
 from app.config import get_settings
 from app.db import database_status
 from app.safety.pii import PiiMaskingFilter
@@ -51,6 +52,9 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
+# Official evaluation API (returns 404 unless EVAL_API_ENABLED=true).
+app.include_router(eval_router)
 
 
 class HealthResponse(BaseModel):

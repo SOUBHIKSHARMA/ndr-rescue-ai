@@ -52,13 +52,16 @@ def mask_text(text: str, known_values: dict[str, str] | list[str] | None = None)
 
 
 class PiiMaskingFilter(logging.Filter):
-    """Mask PII patterns from every log record before emission."""
+    """Mask PII patterns from log records while preserving record.args shape (for uvicorn formatters)."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         try:
-            rendered = record.getMessage()
-            record.msg = mask_text(rendered)
-            record.args = ()
+            if isinstance(record.msg, str):
+                record.msg = mask_text(record.msg)
+            if isinstance(record.args, tuple):
+                record.args = tuple(mask_text(a) if isinstance(a, str) else a for a in record.args)
+            elif isinstance(record.args, dict):
+                record.args = {k: (mask_text(v) if isinstance(v, str) else v) for k, v in record.args.items()}
         except Exception:
             pass
         return True
