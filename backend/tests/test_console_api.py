@@ -47,7 +47,7 @@ def _case(db_session, awb, *, status=CaseStatus.NEW, data_source=DataSource.TMS,
     case = NdrCase(
         shipment_id=ship.id, data_source=data_source, tenant_ref=tenant, ndr_id=f"NDR-{awb}", attempt_no=1,
         attempted_at=NOW - timedelta(minutes=5), sla_deadline_at=NOW + timedelta(minutes=25),
-        reason_code=ReasonCode.CUSTOMER_NOT_REACHABLE, status=status,
+        reason_code=ReasonCode.CUSTOMER_NOT_REACHABLE, status=status, created_at=NOW - timedelta(minutes=5),
     )
     db_session.add(case)
     db_session.flush()
@@ -142,20 +142,28 @@ def test_metrics_follow_the_documented_definitions(db_session, client):
     rto = _case(db_session, "CON-M2", status=CaseStatus.SYNCED)
     _commit(db_session, rto, OutcomeType.RTO, {"reason": "customer_refused"}, WritebackAction.RTO, minutes=30)
     waiting = _case(db_session, "CON-M3", status=CaseStatus.NO_RESPONSE)
+    _commit(db_session, waiting, OutcomeType.NO_RESPONSE, {}, minutes=600)  # a hand-off, not a resolution
     waiting.first_contact_at = NOW + timedelta(minutes=40)  # contacted, but after the 30-minute SLA
     waiting.attention_reason = AttentionReason.NO_RESPONSE
     _case(db_session, "CON-M4")  # not contacted yet
+    late = _case(db_session, "CON-M5")  # historical attempt, but we only received it now
+    late.attempted_at = NOW - timedelta(days=3)
+    late.sla_deadline_at = late.attempted_at + timedelta(minutes=30)
+    late.created_at = NOW
+    late.first_contact_at = NOW + timedelta(minutes=10)
     _case(db_session, "OTHER-1", tenant="someone-else")  # outside the "ours" scope
     db_session.flush()
 
     body = client.get("/api/console/metrics", params={"scope": "ours"}).json()
-    assert body["total_cases"] == 4
-    assert body["contacted"] == 3 and body["contacted_pct"] == 75.0
-    assert body["contacted_within_sla"] == 2 and body["sla_pct"] == 66.7
-    assert body["resolved"] == 2 and body["rescued"] == 1 and body["rescued_pct"] == 33.3
-    assert body["avg_resolution_minutes"] == 20.0
+    assert body["total_cases"] == 5
+    assert body["contacted"] == 4 and body["contacted_pct"] == 80.0
+    # within 30 min of reaching us: M1, M2 and M5 (M3 was late); from the attempt itself only M1 and M2
+    assert body["contacted_within_sla"] == 3 and body["sla_pct"] == 75.0
+    assert body["sla_from_attempt_pct"] == 50.0
+    assert body["resolved"] == 2 and body["rescued"] == 1 and body["rescued_pct"] == 25.0
+    assert body["avg_resolution_minutes"] == 20.0  # the no-reply hand-off is not averaged in
     assert body["needs_attention"] == 1
-    assert body["by_outcome"] == {"RESCHEDULE": 1, "RTO": 1}
+    assert body["by_outcome"] == {"RESCHEDULE": 1, "RTO": 1, "NO_RESPONSE": 1}
 
 
 # ---------------------------------------------------------------- list and detail

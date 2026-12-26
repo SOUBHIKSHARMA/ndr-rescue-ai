@@ -8,7 +8,7 @@ no-refund / no-discount guard as the bot's.
 """
 import hashlib
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
@@ -21,7 +21,7 @@ from app.db import get_session
 from app.models.conversations import ContactPreference, Conversation, Message, Outcome
 from app.models.enums import (
     CaseStatus, ConversationMode, DataSource, EventActor, JobStatus, MessageDirection,
-    MessageSender, OutcomeStatus, ReasonCode, ResponseKind, WritebackAction, WritebackStatus,
+    MessageSender, OutcomeStatus, OutcomeType, ReasonCode, ResponseKind, WritebackAction, WritebackStatus,
 )
 from app.models.ops import Job, Operator, TmsWriteback
 from app.models.shipments import NdrCase, Shipment, ShipmentEvent
@@ -34,6 +34,12 @@ from app.services.timeline import add_event
 router = APIRouter(prefix="/api/console", tags=["console"])
 
 RESCUE_ACTIONS = (WritebackAction.REATTEMPT, WritebackAction.ADDRESS, WritebackAction.PAYMENT_MODE)
+# Outcomes that settle a case. No-reply, abusive and escalated are hand-offs to people, not resolutions.
+RESOLVING_OUTCOMES = (
+    OutcomeType.RESCHEDULE, OutcomeType.ADDRESS_UPDATE, OutcomeType.PREPAID_SWITCH, OutcomeType.RTO,
+    OutcomeType.OPTED_OUT,
+)
+SLA = timedelta(minutes=30)
 CONFIRMED_WRITES = (WritebackStatus.SUCCEEDED, WritebackStatus.SIMULATED)
 SAFE_OUTCOME_KEYS = {"date", "slot", "reason", "mode", "keyword"}  # never address lines or pincodes
 MAX_OPERATOR_MESSAGE = 1000
@@ -151,6 +157,7 @@ class Metrics(BaseModel):
     contacted_pct: float
     contacted_within_sla: int
     sla_pct: float
+    sla_from_attempt_pct: float
     resolved: int
     resolved_pct: float
     rescued: int
@@ -309,7 +316,15 @@ def metrics(
 ) -> Metrics:
     base = and_(NdrCase.data_source == DataSource.TMS, _scope_filter(scope, settings))
 
-    committed = select(Outcome.ndr_case_id).where(Outcome.status == OutcomeStatus.COMMITTED)
+    committed = select(Outcome.ndr_case_id).where(
+        Outcome.status == OutcomeStatus.COMMITTED, Outcome.type.in_(RESOLVING_OUTCOMES)
+    )
+    # The 30-minute clock starts when the failed-delivery report reaches us (or at the attempt, if later):
+    # sandbox NDRs carry historical attempt times from before we could possibly have seen them.
+    sla_deadline = func.greatest(
+        func.coalesce(NdrCase.sla_deadline_at, NdrCase.created_at + SLA), NdrCase.created_at + SLA
+    )
+    sla_from_attempt = NdrCase.first_contact_at <= NdrCase.sla_deadline_at
     rescued_cases = select(TmsWriteback.ndr_case_id).where(
         TmsWriteback.action.in_(RESCUE_ACTIONS), TmsWriteback.status.in_(CONFIRMED_WRITES)
     )
@@ -317,7 +332,8 @@ def metrics(
         select(
             func.count(NdrCase.id),
             func.count(NdrCase.first_contact_at),
-            func.count(sql_case((NdrCase.first_contact_at <= NdrCase.sla_deadline_at, 1))),
+            func.count(sql_case((NdrCase.first_contact_at <= sla_deadline, 1))),
+            func.count(sql_case((sla_from_attempt, 1))),
             func.count(sql_case((NdrCase.id.in_(committed), 1))),
             func.count(sql_case((NdrCase.id.in_(rescued_cases), 1))),
             func.count(NdrCase.attention_reason),
@@ -327,7 +343,7 @@ def metrics(
             ))),
         ).where(base)
     ).one()
-    total, contacted, within_sla, resolved, rescued, attention, avg_seconds = row
+    total, contacted, within_sla, within_attempt_sla, resolved, rescued, attention, avg_seconds = row
 
     human_active = session.execute(
         select(func.count(Conversation.id))
@@ -351,6 +367,7 @@ def metrics(
         contacted_pct=_pct(contacted, total),
         contacted_within_sla=within_sla,
         sla_pct=_pct(within_sla, contacted),
+        sla_from_attempt_pct=_pct(within_attempt_sla, contacted),
         resolved=resolved,
         resolved_pct=_pct(resolved, contacted),
         rescued=rescued,

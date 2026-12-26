@@ -113,6 +113,7 @@ export type Metrics = {
   contacted_pct: number;
   contacted_within_sla: number;
   sla_pct: number;
+  sla_from_attempt_pct: number;
   resolved: number;
   resolved_pct: number;
   rescued: number;

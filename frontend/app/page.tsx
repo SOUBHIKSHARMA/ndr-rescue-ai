@@ -54,7 +54,7 @@ function Overview() {
         />
         <Figure
           title="Rescued"
-          value={m ? `${m.rescued_pct}%` : "—"}
+          value={m ? (m.rescued > 0 && m.rescued_pct < 0.1 ? "<0.1%" : `${m.rescued_pct}%`) : "—"}
           detail={m ? `${m.rescued.toLocaleString("en-IN")} deliveries saved and confirmed in the TMS` : ""}
           strong
         />
@@ -68,7 +68,7 @@ function Overview() {
       <section aria-label="Desk status" className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
         <span>
           <span className="font-semibold">{m ? `${m.sla_pct}%` : "—"}</span>{" "}
-          <span className="text-muted">contacted within 30 minutes</span>
+          <span className="text-muted">contacted within 30 minutes of the report reaching us</span>
         </span>
         <span>
           <span className="font-semibold">{m?.human_active ?? "—"}</span>{" "}
