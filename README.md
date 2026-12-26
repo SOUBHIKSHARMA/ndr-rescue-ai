@@ -1,14 +1,62 @@
 # NDR Rescue AI
 
-AI-assisted delivery recovery for failed deliveries (NDRs). It contacts customers in English, Hindi, Hinglish, Tamil, Bangla and Telugu, captures a structured outcome, validates it against business rules, and writes it back to the TMS exactly once. Built for Dellivery's NDR pilot (FDE Round 2).
+AI-assisted recovery for failed cash-on-delivery shipments (NDRs) for Dellivery's pilot (FDE Round 2). When a delivery fails, it messages the customer within 30 minutes in English, Hindi, Hinglish or Tamil (plus Bangla and Telugu), agrees a fix (a new slot, a corrected address, paying online, or a return), writes it to the TMS exactly once, and gives the NDR desk a console to watch every chat and take over.
 
-## Status
-Work in progress. Completed: S1 (scaffold), S2 (TMS sandbox contract verified), S3 (database schema and safety constraints), S4 (TMS client with rate limiting, retries/backoff, pagination, idempotency, and lost-response reconciliation), S5 (NDR intake sync + deterministic 6-language conversation engine and safety guards), S6 (real TMS write-backs via outbox, background worker, PII log filter), S8 (official eval API with encrypted evaluator keys and synchronous write-backs).
+## Live
+
+| What | Link |
+|---|---|
+| Console (and the eval API through the same address) | https://ndr-rescue-ai-inky.vercel.app |
+| Backend API | https://ndr-rescue-ai.onrender.com |
+| API docs | https://ndr-rescue-ai.onrender.com/docs (also `/docs` on the console address) |
+| Health | https://ndr-rescue-ai.onrender.com/api/health |
+
+Hosting is free (Render web service + Neon Postgres in Singapore, console on Vercel) and stays live until at least 31 Jan 2027. The free backend sleeps after 15 idle minutes, so **the first request after a quiet period can take about a minute**.
+
+**Official eval API** (exact contract, enabled in production):
+- `POST /api/eval/conversations` with `{"awb", "tms_api_key"}` → `{"conversation_id", "messages": [{"text"}]}`
+- `POST /api/eval/conversations/{conversation_id}/messages` with `{"text"}` → `{"messages": [{"text"}]}` (returned after any TMS write-back has finished)
+
+## Test logins
+
+| Where | Login | Notes |
+|---|---|---|
+| Console | `ops@ndr-rescue.demo` / `rescue-demo-2026` | Demo operator, created automatically at startup. Customer names, phones, addresses and pincodes are masked everywhere in the console |
+
+## Feature status
+
+| Requirement | What's built | Status |
+|---|---|---|
+| M1 Discovery | `docs/discovery.md` (problem, users, workflow, metrics, scope, assumptions, risks) | Done |
+| M2 TMS integration | Pagination, 25-calls/min limiter (under the 30 limit), retries with backoff and `Retry-After`, `Idempotency-Key` on every write, lost-response reconciliation by reading the shipment back | Done |
+| M3 Agent | Deterministic 6-language engine: openings by failure reason, day/slot within today to +3 days (no Sundays), address with house number, landmark and TMS-validated pincode, prepaid switch, RTO after one gentle check, one reminder then hand-off, abuse close, off-topic redirect | Done |
+| M4 Write-back | Re-attempt, address, payment mode, RTO and opt-out written through an outbox, exactly once; shipment timeline | Done |
+| M5 Console | Login, live shipment list with filters, conversation view, human takeover and hand back, metrics (contacted, resolved, rescued %, average resolution time, 30-min SLA) | Done |
+| M6 Safety | PII masked in logs and the console, addresses never sent to AI services, STOP honoured (even during takeover or after a chat closed), no refunds/discounts/free delivery from the bot or operators | Done |
+| Official eval API | `/api/eval/*`, evaluator keys encrypted at rest, synchronous write-backs | Done |
+| LLM fallback for unclear replies | Designed (model proposes, the same policy validates); not enabled | Not built |
+| Evaluation harness over the 300 gold conversations | — | Not built |
+| Real messaging channel (WhatsApp/SMS) | Chat is simulated, or driven through the eval API | Out of scope |
+
+## Console metrics (definitions)
+
+- **Contacted:** cases where the first message was sent.
+- **Resolved:** contacted cases with an agreed outcome (re-delivery, address fix, prepaid, return or STOP). No-reply, abusive and escalated chats are hand-offs, not resolutions.
+- **Rescued:** cases whose re-delivery, address correction or prepaid switch was confirmed written to the TMS. Rescued % = rescued ÷ contacted.
+- **Average resolution time:** first message → agreed outcome.
+- **Contacted within 30 minutes:** counted from when the NDR reached our system (sandbox NDRs carry historical attempt times). The from-attempt figure is also returned by `GET /api/console/metrics` as `sla_from_attempt_pct`.
+
+The sandbox's simulated customers never reply, so **"Our sandbox"** shows mostly no-reply hand-offs; **"Evaluator chats"** shows real end-to-end conversations.
+
+## Architecture
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the diagram, data model and trade-offs, and `docs/tms-contract.md` for the TMS behaviour observed on the sandbox.
 
 ## Local setup (Windows 11, PowerShell)
+
 Prerequisites: Python 3.12, Node.js LTS, PostgreSQL (17 or 18).
 
-Database: create a PostgreSQL user and database for the app, then set DATABASE_URL in backend/.env (see backend/.env.example).
+Database: create a PostgreSQL user and database for the app, then set `DATABASE_URL` in `backend/.env` (see `backend/.env.example`).
 
 Backend:
 
@@ -16,9 +64,9 @@ Backend:
     py -3.12 -m venv .venv
     .\.venv\Scripts\Activate.ps1
     python -m pip install -r requirements.txt
-    Copy-Item .env.example .env        # then fill in real values
+    Copy-Item .env.example .env        # then fill in real values (never commit .env)
     python -m alembic upgrade head     # creates the database tables
-    python -m pytest -q
+    python -m pytest -q                # 147 tests
     python -m uvicorn app.main:app --reload --port 8000
 
 Frontend:
@@ -28,23 +76,17 @@ Frontend:
     npm.cmd install
     npm.cmd run dev
 
-Health check: http://localhost:8000/api/health (reports database and worker status)
-Console: http://localhost:3000
+Health check: http://localhost:8000/api/health · Console: http://localhost:3000 (log in with the demo operator above).
 
-## Feature status
-| Feature | Status |
-|---|---|
-| Backend health endpoint (with database & worker check) + console scaffold | Done (S1, S3, S6) |
-| TMS sandbox contract verified (shapes only, no PII) - see docs/tms-contract.md | Done (S2) |
-| Database schema: shipments, NDR cases, conversations, messages, outcomes, write-back outbox, timeline, jobs, audit logs, encrypted tenant credentials | Done (S3, S8) |
-| Database-level safety rules (one committed outcome per case, max one reminder, unique idempotency keys, required data source) | Done (S3) |
-| TMS client (pagination, rate limit, retries, idempotency, lost-response handling) | Done (S4) |
-| NDR intake sync (GET /v1/ndr polling, upsert, 30-min SLA, SyncRun/TmsCall logs) | Done (S5) |
-| Deterministic conversation engine (English, Hindi, Hinglish, Tamil, Bangla, Telugu; slot/address/pincode validation, prepaid, refusal/never-ordered recovery, STOP, polite close, single reminder) | Done (S5+) |
-| TMS write-backs via outbox (idempotent, lost-response reconciliation, TMS-only writes), background worker, PII log masking | Done (S6) |
-| Official eval API (/api/eval/*), encrypted evaluator keys, synchronous write-backs | Done (S8) |
-| Operations console (shipments, conversations, takeover, metrics) | Planned (S9) |
-| Evaluation harness (300 conversations) | Planned |
+`backend/.env.example` lists every setting. `APP_ENCRYPTION_KEY` (a Fernet key) is required for the eval API and the console; `WORKER_ENABLED=true` turns on the 5-minute sync and the reminder/retry jobs.
+
+## Deployment
+
+| Piece | Host | Settings |
+|---|---|---|
+| Backend | Render web service (free), root `backend` | Build `pip install -r requirements.txt`; start `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`; health check `/api/health`; env vars as in `.env.example` with `EVAL_API_ENABLED=true`, `WORKER_ENABLED=true`, `INITIATE_BATCH_SIZE=2000` |
+| Database | Neon Postgres (free, no expiry) | Direct (non-pooled) connection string as `DATABASE_URL` |
+| Console | Vercel (free), root `frontend` | `NEXT_PUBLIC_API_BASE_URL=https://ndr-rescue-ai.onrender.com`; the console address must be listed in the backend's `CORS_ORIGINS` |
 
 ## Test log
 | Date | Stage | Test | Result |
@@ -67,6 +109,14 @@ Console: http://localhost:3000
 | 2026-12-25 | S6 | pytest: 13 S6 write-back tests; 124 total | Pass |
 | 2026-12-25 | S8 | pytest: 8 eval API tests + 1 hosting DB URL test (with uvicorn-safe PII log filter & DB-isolated queries); 133 total | Pass |
 | 2026-12-25 | S8 | Live: scripts.eval_smoke against local backend + real TMS sandbox (DLVC2A7100000) — exact contract keys, reattempt confirmed and verified in TMS (2026-12-26 evening) | Pass |
+| 2026-12-26 | S8 | Live: scripts.eval_smoke against the public Render URL (https://ndr-rescue-ai.onrender.com) — create 200, message 200, bot booked Mon 28 Dec evening, TMS next_attempt confirmed 2026-12-28 evening | Pass |
+| 2026-12-26 | S8 | Live: Render logs show a TMS sandbox HTTP 500 on page 6 of the NDR sync, retried automatically and answered 200 | Pass |
+| 2026-12-26 | S9 | pytest on laptop: 12 console API tests (login, metrics, filters, PII masking, takeover, refund guard, STOP) + 2 STOP-during-takeover engine tests — 147 total | Pass |
+| 2026-12-26 | S9 | Frontend on laptop: npm run lint (0 errors) and npm run build (routes /, /login, /shipments) | Pass |
+| 2026-12-26 | S9 | Browser walk-through against a local API: login, overview, shipment list, open chat, take over, refund message blocked (422), operator message sent, hand back | Pass |
+| 2026-12-26 | S9 | Live: console on Vercel — demo login, Overview metrics and Needs-a-person list load from the Render API | Pass |
+| 2026-12-26 | S9 | Live: https://ndr-rescue-ai-inky.vercel.app/api/health passes through to the backend — status ok, environment production, database ok, worker enabled | Pass |
+| 2026-12-26 | S9 | Metrics fix (no-reply not counted as resolved; SLA from receipt): 147 tests passing in a clean copy of the commit; live Overview shows Resolved 1, 100% contacted within 30 minutes | Pass |
 
 ## AI usage log
 | Date | Tool | Used for | Human verification |
@@ -83,6 +133,8 @@ Console: http://localhost:3000
 | 2026-12-25 | Antigravity (Google) | S6 applied and verified locally (outbox write-backs, worker, PII log filter, README) | 124 tests passing locally |
 | 2026-12-25 | Claude (Anthropic) | S8 code, tested in a sandbox copy | Applied and verified locally with Antigravity; 133 tests + live eval_smoke passing |
 | 2026-12-25 | Antigravity (Google) | S8 applied and verified locally (eval API, Fernet encryption, DB URL normaliser, uvicorn PII filter fix, live smoke check, README) | 133 tests + live eval_smoke passing |
+| 2026-12-26 | Claude (Anthropic) | S9 console API + Next.js console, STOP-during-takeover fix, metric definitions fix, one-link API pass-through, deployment guidance (Render, Neon, Vercel), S12 docs | Tested in a clean copy (147 tests, lint, build, browser walk-through); applied, pushed and checked live |
+| 2026-12-26 | Antigravity (Google) | S9 applied and verified on the laptop (fonts, 24 files, tests, lint, build), handoff notes | 147 tests + lint + build passing locally |
 
 ## Data and privacy
-Pilot data contains customer PII. It is kept only in backend/data/ (git-ignored), is never committed, and is never sent to third-party AI services. Secrets live only in local .env files, which are git-ignored. TMS probe output records field names and types only, never values.
+Pilot data contains customer PII. It is kept only in `backend/data/` (git-ignored), is never committed, and is never sent to third-party AI services; only aggregate statistics were used during discovery. Secrets live only in local `.env` files and the hosts' environment settings. Every commit is scanned with `gitleaks git . --redact`. TMS probe output records field names and types only, never values.
