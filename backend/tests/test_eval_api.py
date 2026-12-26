@@ -1,6 +1,8 @@
 """S8: official eval API - exact contract, encrypted keys, synchronous write-backs. Fake TMS, rollback DB, no network."""
 import json
 import random
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -138,10 +140,16 @@ def test_key_is_stored_encrypted_never_in_plain_text(api, db_session):
     assert decrypt_secret(credential.api_key_encrypted, ENC_KEY) == TMS_KEY
 
 
+def _valid_day_phrase() -> str:
+    """The eval API uses the real clock, so never ask for a Sunday (tests also run on Saturdays)."""
+    tomorrow = datetime.now(ZoneInfo("Asia/Kolkata")).date() + timedelta(days=1)
+    return "monday evening" if tomorrow.weekday() == 6 else "tomorrow evening"
+
+
 def test_message_reply_comes_after_the_tms_write(api, db_session):
     client, fake = api
     conversation_id = _create(client).json()["conversation_id"]
-    response = client.post(f"/api/eval/conversations/{conversation_id}/messages", json={"text": "tomorrow evening"})
+    response = client.post(f"/api/eval/conversations/{conversation_id}/messages", json={"text": _valid_day_phrase()})
     assert response.status_code == 200
     body = response.json()
     assert set(body) == {"messages"} and body["messages"] and set(body["messages"][0]) == {"text"}

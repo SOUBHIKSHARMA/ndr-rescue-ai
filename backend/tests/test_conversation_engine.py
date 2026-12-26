@@ -376,3 +376,30 @@ def test_mask_text_and_log_filter():
 )
 def test_detect_language(text, expected):
     assert detect_language(text) == expected
+
+def test_stop_is_honoured_during_human_takeover(db_session):
+    case = _make_case(db_session, awb="HUMSTOP1", phone="9876544401")
+    eng, _ = _make_engine(db_session)
+    eng.start(case)
+    conv = _get_conv(db_session, case)
+    conv.mode = ConversationMode.HUMAN
+    replies = eng.handle_inbound(conv, "STOP")
+    assert replies[0].response_kind == ResponseKind.OPT_OUT_CONFIRM
+    assert case.status == CaseStatus.OPTED_OUT
+    assert db_session.execute(
+        select(ContactPreference).where(ContactPreference.phone_hash == hash_phone("9876544401", SALT))
+    ).scalar_one_or_none() is not None
+
+
+def test_stop_after_a_closed_reschedule_still_opts_out(db_session):
+    case = _make_case(db_session, awb="CLOSTOP1", phone="9876544402")
+    eng, _ = _make_engine(db_session)
+    eng.start(case)
+    conv = _get_conv(db_session, case)
+    eng.handle_inbound(conv, "tomorrow morning")
+    assert _committed(db_session, case).type == OutcomeType.RESCHEDULE
+    assert eng.handle_inbound(conv, "thanks") == []  # closed chat: ordinary messages get no reply
+    replies = eng.handle_inbound(conv, "stop messaging me")
+    assert replies[0].response_kind == ResponseKind.OPT_OUT_CONFIRM
+    assert _committed(db_session, case).type == OutcomeType.RESCHEDULE  # the booking itself stands
+    assert eng.handle_inbound(conv, "hello") == []

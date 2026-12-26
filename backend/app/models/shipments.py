@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
-from app.models.common import TimestampMixin, str_enum, uuid_pk
+from app.models.common import TimestampMixin, monotonic_utcnow, str_enum, uuid_pk
 from app.models.enums import AttentionReason, CaseStatus, DataSource, EventActor, ReasonCode
 
 
@@ -104,5 +104,5 @@ class ShipmentEvent(Base):
     actor_id: Mapped[str | None] = mapped_column(String(64))
     data: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # small and PII-free only
     occurred_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        DateTime(timezone=True), default=monotonic_utcnow, server_default=func.now(), nullable=False
     )

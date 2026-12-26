@@ -1,10 +1,30 @@
 """Shared column helpers used by every model."""
+import threading
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 
 from sqlalchemy import DateTime, Enum, func
 from sqlalchemy.orm import Mapped, mapped_column
+
+
+_clock_lock = threading.Lock()
+_last_timestamp = datetime.min.replace(tzinfo=timezone.utc)
+
+
+def monotonic_utcnow() -> datetime:
+    """Current UTC time, strictly increasing within this process.
+
+    Rows saved in one request would otherwise share the transaction's now() and could be shown out of
+    order (e.g. the bot's reply above the customer's message). Used as the Python-side default.
+    """
+    global _last_timestamp
+    with _clock_lock:
+        now = datetime.now(timezone.utc)
+        if now <= _last_timestamp:
+            now = _last_timestamp + timedelta(microseconds=1)
+        _last_timestamp = now
+        return now
 
 
 def uuid_pk() -> Mapped[uuid.UUID]:

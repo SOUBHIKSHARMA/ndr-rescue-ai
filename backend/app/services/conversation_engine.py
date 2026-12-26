@@ -22,7 +22,7 @@ from app.models.ops import Job
 from app.models.shipments import NdrCase, Shipment
 from app.policy.rules import allowed_dates, can_commit, missing_address_fields, rto_allowed, validate_reattempt
 from app.safety.guard import outbound_violations
-from app.safety.optout import matched_stop_phrase
+from app.safety.optout import is_stop, matched_stop_phrase
 from app.safety.pii import mask_text
 from app.services.executors import ActionExecutor
 from app.services.timeline import add_event
@@ -295,7 +295,10 @@ class ConversationEngine:
         self._cancel_reminder_job(conv)
         add_event(self.session, shipment.id, "MESSAGE_IN", EventActor.CUSTOMER, ndr_case_id=case.id)
 
-        if self._is_opted_out(shipment) or conv.stage == ConversationStage.CLOSED or conv.mode == ConversationMode.HUMAN:
+        if self._is_opted_out(shipment):
+            return []
+        # STOP always wins: it is honoured even while an operator has taken over, or after the chat closed.
+        if (conv.stage == ConversationStage.CLOSED or conv.mode == ConversationMode.HUMAN) and not is_stop(text):
             return []
 
         if case.status in {CaseStatus.NEW, CaseStatus.CONTACTED, CaseStatus.REMINDED}:

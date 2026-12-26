@@ -11,7 +11,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.common import TimestampMixin, str_enum, uuid_pk
+from app.models.common import TimestampMixin, monotonic_utcnow, str_enum, uuid_pk
 from app.models.enums import (
     Channel, ConversationMode, ConversationStage, DecisionSource, Language, MessageDirection,
     MessageSender, OutcomeStatus, OutcomeType, ResponseKind,
@@ -69,7 +69,9 @@ class Message(Base):
     language: Mapped[Language | None] = mapped_column(str_enum(Language, "language"))
     response_kind: Mapped[ResponseKind | None] = mapped_column(str_enum(ResponseKind, "response_kind"))
     template_key: Mapped[str | None] = mapped_column(String(64))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=monotonic_utcnow, server_default=func.now(), nullable=False
+    )
 
 
 class Outcome(TimestampMixin, Base):

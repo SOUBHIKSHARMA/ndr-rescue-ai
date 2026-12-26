@@ -7,9 +7,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.api.console import router as console_router, seed_demo_operator
 from app.api.eval import router as eval_router
 from app.config import get_settings
-from app.db import database_status
+from app.db import SessionLocal, database_status, engine
 from app.safety.pii import PiiMaskingFilter
 
 settings = get_settings()
@@ -32,6 +33,12 @@ def install_pii_filter() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     install_pii_filter()
+    if engine is not None:
+        try:
+            with SessionLocal() as session:
+                seed_demo_operator(session, settings)  # the console test login from the README
+        except Exception:  # the API must still start if the database is briefly unavailable
+            logging.getLogger(__name__).warning("Could not seed the demo operator; will retry on next start")
     worker = None
     if settings.worker_enabled and settings.tms_api_key and settings.tms_tenant_id and settings.phone_hash_salt:
         from app.worker import BackgroundWorker
@@ -55,6 +62,9 @@ app.add_middleware(
 
 # Official evaluation API (returns 404 unless EVAL_API_ENABLED=true).
 app.include_router(eval_router)
+
+# Operations console API (login required): shipment list, conversations, takeover, metrics.
+app.include_router(console_router)
 
 
 class HealthResponse(BaseModel):

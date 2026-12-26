@@ -36,6 +36,15 @@ class Settings(BaseSettings):
     jobs_interval_seconds: int = 30
     initiate_batch_size: int = 200
 
+    # Operations console (S9). A demo operator is created at startup so judges can log in (README: test logins).
+    # The session-signing secret defaults to one derived from APP_ENCRYPTION_KEY, so no extra env var is needed.
+    console_demo_enabled: bool = True
+    console_demo_name: str = "Demo NDR Desk"
+    console_demo_email: str = "ops@ndr-rescue.demo"
+    console_demo_password: str = "rescue-demo-2026"
+    console_session_hours: int = 12
+    console_session_secret: str | None = None
+
     @field_validator("database_url")
     @classmethod
     def _use_psycopg_driver(cls, value: str | None) -> str | None:

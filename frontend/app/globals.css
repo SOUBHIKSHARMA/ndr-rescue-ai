@@ -1,26 +1,69 @@
 @import "tailwindcss";
 
+/* NDR Rescue console: a cool "dispatch desk" palette. Amber is reserved for "needs a human". */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #eef1f4;
+  --surface: #ffffff;
+  --ink: #13203a;
+  --muted: #5b677d;
+  --line: #d5dbe3;
+  --action: #2346c8;
+  --action-ink: #ffffff;
+  --amber: #8a5a0b;
+  --amber-bg: #fcefd2;
+  --green: #1e7f55;
+  --green-bg: #dff3e8;
+  --red: #b4382b;
+  --red-bg: #fbe4e1;
+  --blue-bg: #e4eafb;
+  /* Fonts are self-hosted (npm @fontsource-variable), so builds never depend on Google Fonts. */
+  --font-ui: "Instrument Sans Variable";
+  --font-code: "JetBrains Mono Variable";
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-action: var(--action);
+  --color-amber: var(--amber);
+  --color-amber-bg: var(--amber-bg);
+  --color-green: var(--green);
+  --color-green-bg: var(--green-bg);
+  --color-red: var(--red);
+  --color-red-bg: var(--red-bg);
+  --color-blue-bg: var(--blue-bg);
+  --font-sans: var(--font-ui), system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--paper);
+  color: var(--ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* The takeover banner: a courier-tape stripe that is impossible to miss. */
+.tape {
+  background: repeating-linear-gradient(-45deg, var(--amber-bg) 0 14px, #f7e2b0 14px 28px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

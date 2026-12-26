@@ -1,47 +1,160 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
+import { ScopePicker, type Scope } from "@/components/ScopePicker";
+import { Shell } from "@/components/Shell";
+import { Awb, Badge, ErrorNote } from "@/components/ui";
+import { api, type Metrics, type ShipmentPage } from "@/lib/api";
+import { formatMinutes, formatTime, label, statusTone } from "@/lib/format";
+import { usePolling } from "@/lib/usePolling";
 
-type Health = {
-  status: string;
-  service: string;
-  version: string;
-  environment: string;
-  time: string;
-};
+export default function OverviewPage() {
+  return (
+    <Shell>
+      <Overview />
+    </Shell>
+  );
+}
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
-
-export default function Home() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch(`${API_BASE}/api/health`, { cache: "no-store" })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<Health>;
-      })
-      .then(setHealth)
-      .catch((err: Error) => setError(err.message));
-  }, []);
+function Overview() {
+  const [scope, setScope] = useState<Scope>("all");
+  const metrics = usePolling(() => api<Metrics>(`/api/console/metrics?scope=${scope}`), scope, 15000);
+  const attention = usePolling(
+    () => api<ShipmentPage>(`/api/console/shipments?scope=${scope}&attention=true&per_page=8`),
+    scope,
+    15000,
+  );
+  const m = metrics.data;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#0B0D12] p-8 text-[#E6E8EE]">
-      <div className="w-full max-w-md rounded-xl border border-[#2A3040] bg-[#11141B] p-6">
-        <p className="text-xs uppercase tracking-wider text-[#9AA3B2]">NDR Rescue AI</p>
-        <h1 className="mt-1 text-xl font-semibold">Operations console</h1>
-        <div className="mt-6 flex items-center justify-between rounded-lg bg-[#171B24] px-4 py-3 text-sm">
-          <span className="text-[#9AA3B2]">Backend API</span>
-          {health && (
-            <span className="text-[#53C556]">
-              ● {health.status} · v{health.version} · {health.environment}
-            </span>
-          )}
-          {error && <span className="text-[#EB6263]">● unreachable ({error})</span>}
-          {!health && !error && <span className="text-[#9AA3B2]">checking…</span>}
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Overview</h1>
+          <p className="text-sm text-muted">
+            Updates every 15 seconds{m ? `, last at ${formatTime(m.generated_at)}` : ""}.
+          </p>
         </div>
+        <ScopePicker value={scope} onChange={setScope} />
       </div>
-    </main>
+
+      {metrics.error && <ErrorNote message={metrics.error} />}
+
+      <section aria-label="Key numbers" className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line lg:grid-cols-4">
+        <Figure
+          title="Contacted"
+          value={m ? m.contacted.toLocaleString("en-IN") : "—"}
+          detail={m ? `${m.contacted_pct}% of ${m.total_cases.toLocaleString("en-IN")} failed deliveries` : ""}
+        />
+        <Figure
+          title="Resolved"
+          value={m ? m.resolved.toLocaleString("en-IN") : "—"}
+          detail={m ? `${m.resolved_pct}% of contacted reached an outcome` : ""}
+        />
+        <Figure
+          title="Rescued"
+          value={m ? `${m.rescued_pct}%` : "—"}
+          detail={m ? `${m.rescued.toLocaleString("en-IN")} deliveries saved and confirmed in the TMS` : ""}
+          strong
+        />
+        <Figure
+          title="Average resolution time"
+          value={m ? formatMinutes(m.avg_resolution_minutes) : "—"}
+          detail="From first message to agreed outcome"
+        />
+      </section>
+
+      <section aria-label="Desk status" className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+        <span>
+          <span className="font-semibold">{m ? `${m.sla_pct}%` : "—"}</span>{" "}
+          <span className="text-muted">contacted within 30 minutes</span>
+        </span>
+        <span>
+          <span className="font-semibold">{m?.human_active ?? "—"}</span>{" "}
+          <span className="text-muted">{m?.human_active === 1 ? "chat" : "chats"} handled by a person right now</span>
+        </span>
+        <span>
+          <span className="font-semibold">{m?.needs_attention ?? "—"}</span>{" "}
+          <span className="text-muted">need a person</span>
+        </span>
+      </section>
+
+      <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
+        <section>
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="text-lg font-semibold">Needs a person</h2>
+            <Link href="/shipments?attention=1" className="text-sm text-action hover:underline">
+              See all
+            </Link>
+          </div>
+          {attention.error && <ErrorNote message={attention.error} />}
+          <div className="overflow-hidden rounded-md border border-line bg-surface">
+            {attention.data && attention.data.items.length === 0 && (
+              <p className="px-4 py-6 text-sm text-muted">Nothing is waiting for a person. The bot is handling every chat.</p>
+            )}
+            <ul className="divide-y divide-line">
+              {attention.data?.items.map((row) => (
+                <li key={row.case_id}>
+                  <Link
+                    href={`/shipments?case=${row.case_id}`}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-paper"
+                  >
+                    <Awb>{row.awb}</Awb>
+                    <span className="text-sm text-muted">{row.brand}</span>
+                    <Badge tone="warn">{label(row.attention_reason)}</Badge>
+                    <span className="ml-auto text-xs text-muted">{formatTime(row.last_activity_at)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="mb-3 text-lg font-semibold">Where every shipment stands</h2>
+          <div className="rounded-md border border-line bg-surface">
+            <table className="w-full text-sm">
+              <tbody className="divide-y divide-line">
+                {m &&
+                  Object.entries(m.by_status)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([status, count]) => (
+                      <tr key={status}>
+                        <td className="px-4 py-2">
+                          <Badge tone={statusTone(status)}>{label(status)}</Badge>
+                        </td>
+                        <td className="px-4 py-2 text-right tabular-nums">{count.toLocaleString("en-IN")}</td>
+                      </tr>
+                    ))}
+                {m && Object.keys(m.by_status).length === 0 && (
+                  <tr>
+                    <td className="px-4 py-6 text-muted">No shipments yet. They appear after the first TMS sync.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {m && Object.keys(m.by_outcome).length > 0 && (
+            <p className="mt-3 text-sm text-muted">
+              Outcomes:{" "}
+              {Object.entries(m.by_outcome)
+                .map(([type, count]) => `${label(type)} ${count}`)
+                .join(", ")}
+            </p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Figure({ title, value, detail, strong }: { title: string; value: string; detail: string; strong?: boolean }) {
+  return (
+    <div className={`p-5 ${strong ? "bg-ink text-white" : "bg-surface"}`}>
+      <p className={`text-sm ${strong ? "text-white/75" : "text-muted"}`}>{title}</p>
+      <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>
+      <p className={`mt-1 text-xs ${strong ? "text-white/75" : "text-muted"}`}>{detail}</p>
+    </div>
   );
 }
