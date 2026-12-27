@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 from app.api.chat import router as chat_router
@@ -79,6 +80,12 @@ class HealthResponse(BaseModel):
     database: str
     worker: str
     time: datetime
+
+
+@app.get("/", include_in_schema=False)
+def root() -> RedirectResponse:
+    """The bare backend address has no page of its own; send visitors to the interactive API docs."""
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/api/health", response_model=HealthResponse)

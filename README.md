@@ -89,7 +89,7 @@ Backend:
     python -m pip install -r requirements.txt
     Copy-Item .env.example .env        # then fill in real values (never commit .env)
     python -m alembic upgrade head     # creates the database tables
-    python -m pytest -q                # 185 tests
+    python -m pytest -q                # 186 tests
     python -m uvicorn app.main:app --reload --port 8000
 
 Frontend:

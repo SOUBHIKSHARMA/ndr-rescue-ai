@@ -20,3 +20,11 @@ def test_health_reports_database_ok_when_configured():
     body = client.get("/api/health").json()
     assert body["database"] == "ok"
     assert body["status"] == "ok"
+
+def test_bare_backend_address_redirects_to_the_api_docs():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    response = TestClient(app).get("/", follow_redirects=False)
+    assert response.status_code == 307 and response.headers["location"] == "/docs"
