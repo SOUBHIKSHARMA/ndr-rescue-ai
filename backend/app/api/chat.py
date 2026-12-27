@@ -170,6 +170,12 @@ def start_chat(
                 )
         except TmsError as exc:
             raise _tms_error(exc) from None
+        # Each demo chat is a new role-played customer, so it gets its own synthetic number (starting
+        # with 5, so it can never be a real Indian mobile; this channel never dials it anyway). The
+        # sandbox can hand out the same number again, and one person's STOP must not block every
+        # later demo chat.
+        demo_phone = f"5{uuid.uuid4().int % 10**9:09d}"
+        record = record.model_copy(update={"customer": record.customer.model_copy(update={"phone": demo_phone})})
         case, _ = ingest_ndr(
             session, record, data_source=DataSource.TMS, tenant_ref=settings.tms_tenant_id,
             now=datetime.now(timezone.utc), phone_salt=settings.phone_hash_salt,

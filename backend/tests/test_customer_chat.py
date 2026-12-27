@@ -50,7 +50,7 @@ class FakeSandbox:
                 "ndr_id": f"NDR-{awb}", "awb": awb, "brand": "Plum", "reason_code": body["reason_code"],
                 "courier_remark": "demo", "attempt_no": 1, "attempted_at": "2026-12-27T05:00:00.000Z",
                 "payment_mode": "COD", "cod_amount": 799,
-                "customer": {"name": body["customer_name"], "phone": f"98765{self.counter:05d}",
+                "customer": {"name": body["customer_name"], "phone": "9876500001",
                              "preferred_language": body["language"]},
                 "address": {"line1": "1 Test Rd", "city": "Pune", "pincode": "411001"},
                 "items": [{"sku": "S1", "name": "Serum", "qty": 1}],
@@ -193,3 +193,12 @@ def test_chat_is_off_when_not_configured(db_session):
         assert _start(TestClient(app)).status_code == 503
     finally:
         app.dependency_overrides.clear()
+
+
+def test_a_stop_in_one_demo_chat_does_not_block_the_next_one(chat):
+    """The sandbox can reuse a phone number; every demo chat must still start (live bug, 27 Dec)."""
+    client, _ = chat
+    first = _start(client).json()["conversation_id"]
+    assert client.post(f"/api/chat/{first}/messages", json={"text": "STOP"}).json()["opted_out"] is True
+    second = _start(client)
+    assert second.status_code == 200 and second.json()["messages"][0]["sender"] == "bot"
