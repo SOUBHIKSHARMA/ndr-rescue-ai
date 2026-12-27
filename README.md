@@ -41,6 +41,16 @@ Hosting is free (Render web service + Neon Postgres in Singapore, console on Ver
 | Evaluation harness over the 300 gold conversations | — | Not built |
 | Real WhatsApp Business API | The WhatsApp-style web chat is the channel (the brief allows it); going live on WhatsApp only swaps the sending layer | Out of scope |
 
+## Bonus features (working live)
+
+| Bonus | How to see it |
+|---|---|
+| Pincode serviceability check | In the customer chat pick "The courier couldn't find my address" and send an address with a 6-digit pincode. The bot calls the TMS pincode endpoint and writes the address only if the pincode is valid **and** serviceable; otherwise it asks for another pincode |
+| Replies in Tamil or Hindi script | In the customer chat pick தமிழ் (Tamil) or हिन्दी (Hindi): the bot writes in Tamil script or Devanagari. Customers who reply in Roman-script Hindi get Hinglish |
+| Outbound voice call for non-responders | Not built (needs a paid calling provider); non-responders get one reminder and then go to the desk's "Needs a person" queue |
+
+Also beyond the brief: Bangla and Telugu; the WhatsApp-style customer chat; STOP honoured even during a human takeover or after a chat has closed; one live link that serves the console, the eval API and the API docs.
+
 ## Console metrics (definitions)
 
 - **Contacted:** cases where the first message was sent.
