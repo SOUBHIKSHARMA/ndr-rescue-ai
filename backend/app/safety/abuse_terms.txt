@@ -10,7 +10,6 @@ scam
 fraud
 cheater
 chor
-bewakoof
 pagal
 bakwas
 bekaar
@@ -19,3 +18,44 @@ bekaar
 चोर
 முட்டாள்
 பயனற்ற
+# Added after the G1 harness (common insults; still no extreme slurs)
+pathetic
+rubbish
+bloody
+get lost
+go to hell
+shameless
+worthless
+dumb
+nuisance
+harass
+harassing
+cheat
+cheating
+liar
+faltu
+bakwaas
+ullu
+kamina
+nalayak
+gadha
+dimag kharab
+bhaad mein
+pagal ho
+चुप
+पागल
+बेकार
+नालायक
+कमीना
+गधा
+धोखेबाज़
+धोखेबाज
+भाड़ में
+लूसு
+போடா
+போடி
+நாசமா
+மடையன்
+கேவலம்
+ஏமாற்று
+முட்டாள்தனம்

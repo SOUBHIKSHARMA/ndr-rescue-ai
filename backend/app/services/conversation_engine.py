@@ -502,6 +502,18 @@ class ConversationEngine:
                     policy_decision={"rule": "never_ordered_denied_rto"},
                     confirm_key="confirm_rto",
                 )
+            if intent.kind == "REFUSE" and ctx.get("last_offer") == "never_ordered_check":
+                # They already had the one gentle check; "no, return it" confirms the return.
+                if not rto_allowed(committed_type):
+                    return [self._send_template(conv, shipment, case, "action_failed", lang)]
+                return self._execute_and_confirm(
+                    conv, shipment, case, lang,
+                    outcome_type=OutcomeType.RTO,
+                    action=WritebackAction.RTO,
+                    payload={"reason": "customer_never_ordered"},
+                    policy_decision={"rule": "never_ordered_refused_rto"},
+                    confirm_key="confirm_rto",
+                )
             refusals = int(ctx.get("refusal_count", 0)) + 1
             ctx["refusal_count"] = refusals
             ctx["last_offer"] = "refusal_recovery"
@@ -520,6 +532,19 @@ class ConversationEngine:
             )
 
         # 10) AFFIRM
+        if intent.kind == "AFFIRM" and ctx.get("last_offer") in {"never_ordered_check", "refusal_recovery"}:
+            # "Yes, correct" after the one gentle check confirms the return.
+            if not rto_allowed(committed_type):
+                return [self._send_template(conv, shipment, case, "action_failed", lang)]
+            never_ordered = ctx.get("last_offer") == "never_ordered_check"
+            return self._execute_and_confirm(
+                conv, shipment, case, lang,
+                outcome_type=OutcomeType.RTO,
+                action=WritebackAction.RTO,
+                payload={"reason": "customer_never_ordered" if never_ordered else "customer_refused"},
+                policy_decision={"rule": "check_affirmed_rto"},
+                confirm_key="confirm_rto",
+            )
         if intent.kind == "AFFIRM":
             if ctx.get("pending_date") and ctx.get("pending_slot"):
                 target_d = date.fromisoformat(ctx["pending_date"])

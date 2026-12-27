@@ -40,7 +40,8 @@ _NEVER_ORDERED_TERMS = (
 )
 _REFUSE_TERMS = (
     "don't want", "dont want", "cancel", "return it", "return", "rto",
-    "nahi chahiye", "नहीं चाहिए", "वापस", "வேண்டாம்", "திருப்பி",
+    "nahi chahiye", "nahin chahiye", "nahi lena", "wapas", "vapas", "waapas", "lauta do", "send it back",
+    "send back", "take it back", "नहीं चाहिए", "नहीं लेना", "वापस", "लौटा", "வேண்டாம்", "திருப்பி",
     "লাগবে না", "ফেরত", "వద్దు", "వెనక్కి",
 )
 _ADDRESS_CUES = (
@@ -53,8 +54,30 @@ _ADDRESS_CUES = (
 )
 _AFFIRM_TERMS = {
     "yes", "yeah", "yep", "haan", "ha", "ji", "ok", "okay", "sure", "sari", "seri",
-    "ஆம்", "हां", "हाँ", "হ্যাঁ", "అవును",
+    "correct", "right", "exactly", "confirm", "confirmed", "please", "go", "ahead", "do", "it", "that",
+    "is", "sahi", "hai", "theek", "thik", "bilkul", "haanji", "kar", "karo", "do", "dijiye", "aamaam", "aama",
+    "ஆம்", "ஆமாம்", "ஆமா", "சரி", "சரிதான்", "செய்யுங்கள்",
+    "हां", "हाँ", "जी", "सही", "है", "ठीक", "बिल्कुल", "करें", "कर", "दो", "दीजिए",
+    "হ্যাঁ", "ঠিক", "আছে", "అవును", "సరే",
 }
+# Question words: an off-topic question ("who won the match today?") must not be read as a booking.
+_QUESTION_WORDS = (
+    "who", "what", "which", "why", "how", "where", "weather", "score", "joke",
+    "kaun", "kya", "kyun", "kyu", "kaise", "kahan", "kidhar",
+    "कौन", "क्या", "क्यों", "कैसे", "कहाँ", "कहां",
+    "யார்", "என்ன", "ஏன்", "எப்படி", "எங்கே",
+    "কে", "কী", "কেন", "কীভাবে", "কোথায়",
+    "ఎవరు", "ఏమిటి", "ఎందుకు", "ఎలా", "ఎక్కడ",
+)
+# Words that tie a message to this delivery; a question containing one of them is on-topic.
+_DELIVERY_INTENT = (
+    "deliver", "delivery", "parcel", "package", "order", "courier", "slot", "address", "pay", "cash", "cod",
+    "return", "cancel", "reschedule", "bhej", "aayega", "aaoge", "aa sakte", "aa jao", "laao", "dena", "de do",
+    "morning", "afternoon", "evening", "subah", "dopahar", "shaam",
+    "डिलीवरी", "पार्सल", "ऑर्डर", "भेज", "आएगा", "पता", "सुबह", "दोपहर", "शाम",
+    "டெலிவரி", "பார்சல்", "ஆர்டர்", "அனுப்ப", "முகவரி", "காலை", "மதியம்", "மாலை",
+    "ডেলিভারি", "পার্সেল", "অর্ডার", "ঠিকানা", "డెలివరీ", "పార్సెల్", "ఆర్డర్", "చిరునామా",
+)
 _DENY_TERMS = {
     "no", "nope", "nah", "nahi", "nahin", "illa", "illai",
     "नहीं", "இல்லை", "না", "కాదు", "లేదు",
@@ -139,6 +162,12 @@ def extract_date(text: str, now: datetime) -> date | None:
     return None
 
 
+def _is_off_topic_question(raw: str, low: str) -> bool:
+    words = set(re.findall(r"[^\s,.!?]+", low))
+    asks = "?" in raw or any((w in words) if w.isascii() else (w in low) for w in _QUESTION_WORDS)
+    return asks and not any(term in low for term in _DELIVERY_INTENT)
+
+
 def interpret(text: str, stage: ConversationStage, now: datetime) -> Intent:
     raw = (text or "").strip()
     low = raw.lower()
@@ -173,6 +202,8 @@ def interpret(text: str, stage: ConversationStage, now: datetime) -> Intent:
 
     t_date = extract_date(raw, now)
     t_slot = extract_slot(raw)
+    if _is_off_topic_question(raw, low) and (t_date is None or len(low.split()) > 3):
+        return Intent("OFF_TOPIC")
     if t_date is not None or t_slot is not None:
         return Intent("RESCHEDULE", target_date=t_date, slot=t_slot)
 

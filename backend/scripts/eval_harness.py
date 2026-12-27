@@ -240,7 +240,14 @@ def main() -> int:
     parser.add_argument("--data", default="data/sample_conversations.jsonl")
     parser.add_argument("--report", help="also write an aggregate-only markdown report to this path")
     parser.add_argument("--failures", type=int, default=40, help="how many anonymised failures to print")
+    parser.add_argument("--out", help="write the full output to this file (UTF-8) instead of the screen")
     args = parser.parse_args()
+    # Windows consoles and pipes default to cp1252, which can't print Hindi or Tamil text.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    if args.out:
+        sys.stdout = open(args.out, "w", encoding="utf-8")  # noqa: SIM115 - closed when the process exits
 
     path = Path(args.data)
     if not path.exists():
@@ -300,6 +307,10 @@ def main() -> int:
             encoding="utf-8",
         )
         print(f"\nAggregate report written to {report}")
+    if args.out:
+        sys.stdout.close()
+        sys.stdout = sys.__stdout__
+        print(f"Results written to {args.out}")
     return 0
 
 

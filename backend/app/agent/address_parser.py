@@ -6,15 +6,22 @@ from app.policy.rules import PINCODE_RE
 
 _PIN6_RE = re.compile(r"(?<!\d)(\d{6})(?!\d)")
 _PIN5_RE = re.compile(r"(?<!\d)(\d{5})(?!\d)")
-_LANDMARK_CUE_RE = re.compile(
-    r"(?:(?:^|[\s,.;])(?:near|opposite|opp\.?|behind|next to|beside|in front of|"
-    r"ke paas|ke saamne|ke peeche|के पास|के सामने|के पीछे|"
-    r"அருகில்|எதிரில்|பின்னால்|"
-    r"কাছে|সামনে|পিছনে|"
-    r"దగ్గర|ఎదురుగా|వెనుక)\s+)"
-    r"([^,.\n]+)",
+# "near X" style cues come BEFORE the landmark (English) ...
+_PREFIX_CUE_RE = re.compile(
+    r"(?:^|\s)(near|opposite|opp\.?|behind|next to|beside|in front of|close to)\s+(.+)$",
     flags=re.IGNORECASE,
 )
+# ... while Indian languages put them AFTER it: "Shiv Mandir ke paas", "கோயில் அருகில்", "মন্দিরের কাছে".
+_POSTFIX_CUE_RE = re.compile(
+    r"^(.+?)\s*(ke paas|ke pass|ke saamne|ke samne|ke peeche|ke piche|ke bagal mein|"
+    r"के पास|के सामने|के पीछे|के बगल में|"
+    r"அருகில்|அருகே|எதிரில்|எதிரே|பின்னால்|பக்கத்தில்|கிட்ட|"
+    r"কাছে|সামনে|পিছনে|পাশে|"
+    r"దగ్గర|ఎదురుగా|వెనుక|పక్కన)\s*$",
+    flags=re.IGNORECASE,
+)
+_CHUNK_SPLIT_RE = re.compile(r"[,;\n]+|\.\s+|\s+-\s+|।")
+_PIN_WORD_RE = re.compile(r"\b(?:pin|pincode|pin code|पिन|पिनकोड)\b\s*[:,-]?", flags=re.IGNORECASE)
 _FILLER_RE = re.compile(
     r"^\s*(?:my address is|mera address(?: hai)?|new address|updated address|address)\s*[:,-]?\s*",
     flags=re.IGNORECASE,
@@ -33,6 +40,10 @@ class AddressParts:
     bad_pincode: str | None = None
 
 
+def _strip_pins(text: str) -> str:
+    return _PIN_WORD_RE.sub(" ", _PIN5_RE.sub(" ", _PIN6_RE.sub(" ", text))).strip(" ,.;:-")
+
+
 def parse_address(text: str) -> AddressParts:
     raw = (text or "").strip()
     if not raw:
@@ -40,7 +51,6 @@ def parse_address(text: str) -> AddressParts:
 
     pincode: str | None = None
     bad_pincode: str | None = None
-
     m6 = _PIN6_RE.search(raw)
     if m6 and PINCODE_RE.match(m6.group(1)):
         pincode = m6.group(1)
@@ -49,28 +59,38 @@ def parse_address(text: str) -> AddressParts:
         if m5:
             bad_pincode = m5.group(1)
 
+    # Work chunk by chunk ("12 MG Road, near City Mall, 560034"): one chunk is the landmark,
+    # the house/street chunks before it form line 1, and chatter like "Address galat hai" is dropped.
+    chunks = [c.strip() for c in _CHUNK_SPLIT_RE.split(raw) if c and c.strip()]
     landmark: str | None = None
-    lm_match = _LANDMARK_CUE_RE.search(raw)
-    if lm_match:
-        lm_text = _PIN6_RE.sub("", lm_match.group(1))
-        lm_text = _PIN5_RE.sub("", lm_text)
-        lm_text = re.sub(r"\b(?:pin|pincode|pin code)\b\s*[:,-]?", "", lm_text, flags=re.IGNORECASE)
-        lm_text = lm_text.strip(" ,.;:-")
-        if lm_text:
-            landmark = lm_text
-
-    cleaned = raw
-    if lm_match:
-        cleaned = cleaned[: lm_match.start()] + " " + cleaned[lm_match.end() :]
-    if pincode:
-        cleaned = cleaned.replace(pincode, " ")
-    if bad_pincode:
-        cleaned = cleaned.replace(bad_pincode, " ")
-    cleaned = re.sub(r"\b(?:pin|pincode|pin code)\b\s*[:,-]?", "", cleaned, flags=re.IGNORECASE)
-    cleaned = _FILLER_RE.sub("", cleaned).strip(" ,.;:-")
+    landmark_index: int | None = None
+    line_chunks: list[tuple[int, str]] = []
+    for index, chunk in enumerate(chunks):
+        if landmark is None:
+            prefix = _PREFIX_CUE_RE.search(chunk)
+            postfix = _POSTFIX_CUE_RE.match(chunk) if prefix is None else None
+            if prefix or postfix:
+                found = _strip_pins(prefix.group(2) if prefix else postfix.group(1))
+                before = _strip_pins(chunk[: prefix.start()]) if prefix else ""
+                if found:
+                    landmark, landmark_index = found, index
+                    if before and _HOUSE_CUE_RE.search(before):
+                        line_chunks.append((index, _FILLER_RE.sub("", before).strip(" ,.;:-")))
+                    continue
+        cleaned = _FILLER_RE.sub("", _strip_pins(chunk)).strip(" ,.;:-")
+        if cleaned and re.search(r"\w", cleaned):
+            line_chunks.append((index, cleaned))
 
     line1: str | None = None
-    if cleaned and _HOUSE_CUE_RE.search(cleaned):
-        line1 = re.sub(r"\s{2,}", " ", cleaned).strip(" ,.;:-")
+    start = next((i for i, (_, c) in enumerate(line_chunks) if _HOUSE_CUE_RE.search(c)), None)
+    if start is not None:
+        picked = [line_chunks[start][1]]
+        last_index = line_chunks[start][0]
+        for chunk_index, chunk in line_chunks[start + 1:]:
+            if chunk_index != last_index + 1 or (landmark_index is not None and chunk_index > landmark_index):
+                break  # stop at a gap (e.g. the landmark) or once past the landmark
+            picked.append(chunk)
+            last_index = chunk_index
+        line1 = re.sub(r"\s{2,}", " ", ", ".join(picked)).strip(" ,.;:-") or None
 
     return AddressParts(line1=line1, landmark=landmark, pincode=pincode, bad_pincode=bad_pincode)
