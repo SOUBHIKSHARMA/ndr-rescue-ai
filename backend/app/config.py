@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     jobs_interval_seconds: int = 30
     initiate_batch_size: int = 200
 
+    # WhatsApp-style customer chat (/chat): creates demo deliveries in our own sandbox tenant.
+    customer_chat_enabled: bool = True
+
     # Operations console (S9). A demo operator is created at startup so judges can log in (README: test logins).
     # The session-signing secret defaults to one derived from APP_ENCRYPTION_KEY, so no extra env var is needed.
     console_demo_enabled: bool = True

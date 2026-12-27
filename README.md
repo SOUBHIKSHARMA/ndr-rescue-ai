@@ -7,6 +7,7 @@ AI-assisted recovery for failed cash-on-delivery shipments (NDRs) for Dellivery'
 | What | Link |
 |---|---|
 | Console (and the eval API through the same address) | https://ndr-rescue-ai-inky.vercel.app |
+| WhatsApp-style customer chat (play the customer) | https://ndr-rescue-ai-inky.vercel.app/chat |
 | Backend API | https://ndr-rescue-ai.onrender.com |
 | API docs | https://ndr-rescue-ai.onrender.com/docs (also `/docs` on the console address) |
 | Health | https://ndr-rescue-ai.onrender.com/api/health |
@@ -22,6 +23,7 @@ Hosting is free (Render web service + Neon Postgres in Singapore, console on Ver
 | Where | Login | Notes |
 |---|---|---|
 | Console | `ops@ndr-rescue.demo` / `rescue-demo-2026` | Demo operator, created automatically at startup. Customer names, phones, addresses and pincodes are masked everywhere in the console |
+| Customer chat | No login | Pick what went wrong and a language; a test delivery is created in our TMS sandbox and the bot messages you. Open the console alongside to watch the chat live and take it over |
 
 ## Feature status
 
@@ -33,10 +35,11 @@ Hosting is free (Render web service + Neon Postgres in Singapore, console on Ver
 | M4 Write-back | Re-attempt, address, payment mode, RTO and opt-out written through an outbox, exactly once; shipment timeline | Done |
 | M5 Console | Login, live shipment list with filters, conversation view, human takeover and hand back, metrics (contacted, resolved, rescued %, average resolution time, 30-min SLA) | Done |
 | M6 Safety | PII masked in logs and the console, addresses never sent to AI services, STOP honoured (even during takeover or after a chat closed), no refunds/discounts/free delivery from the bot or operators | Done |
+| Customer channel | WhatsApp-style web chat at `/chat`: creates a real sandbox NDR, chats through the same engine and write-backs, shows operator messages after takeover | Done |
 | Official eval API | `/api/eval/*`, evaluator keys encrypted at rest, synchronous write-backs | Done |
 | LLM fallback for unclear replies | Designed (model proposes, the same policy validates); not enabled | Not built |
 | Evaluation harness over the 300 gold conversations | — | Not built |
-| Real messaging channel (WhatsApp/SMS) | Chat is simulated, or driven through the eval API | Out of scope |
+| Real WhatsApp Business API | The WhatsApp-style web chat is the channel (the brief allows it); going live on WhatsApp only swaps the sending layer | Out of scope |
 
 ## Console metrics (definitions)
 
@@ -117,6 +120,8 @@ Health check: http://localhost:8000/api/health · Console: http://localhost:3000
 | 2026-12-26 | S9 | Live: console on Vercel — demo login, Overview metrics and Needs-a-person list load from the Render API | Pass |
 | 2026-12-26 | S9 | Live: https://ndr-rescue-ai-inky.vercel.app/api/health passes through to the backend — status ok, environment production, database ok, worker enabled | Pass |
 | 2026-12-26 | S9 | Metrics fix (no-reply not counted as resolved; SLA from receipt): 147 tests passing in a clean copy of the commit; live Overview shows Resolved 1, 100% contacted within 30 minutes | Pass |
+| 2026-12-27 | Chat | pytest: 9 customer-chat tests (sandbox NDR creation with Idempotency-Key, English booking written once, Hindi in Devanagari, Hinglish fallback, operator messages after takeover, STOP, tenant isolation, start limit) — 156 total, in a clean copy of the commit | Pass |
+| 2026-12-27 | Chat | Browser walk-through against a local stand-in TMS: start chat, off-topic question redirected, "tomorrow evening" booked and confirmed; Tamil cash-not-ready chat opened in Tamil script; console takeover and operator message appeared in the customer chat | Pass |
 
 ## AI usage log
 | Date | Tool | Used for | Human verification |
@@ -134,6 +139,7 @@ Health check: http://localhost:8000/api/health · Console: http://localhost:3000
 | 2026-12-25 | Claude (Anthropic) | S8 code, tested in a sandbox copy | Applied and verified locally with Antigravity; 133 tests + live eval_smoke passing |
 | 2026-12-25 | Antigravity (Google) | S8 applied and verified locally (eval API, Fernet encryption, DB URL normaliser, uvicorn PII filter fix, live smoke check, README) | 133 tests + live eval_smoke passing |
 | 2026-12-26 | Claude (Anthropic) | S9 console API + Next.js console, STOP-during-takeover fix, metric definitions fix, one-link API pass-through, deployment guidance (Render, Neon, Vercel), S12 docs | Tested in a clean copy (147 tests, lint, build, browser walk-through); applied, pushed and checked live |
+| 2026-12-27 | Claude (Anthropic) | WhatsApp-style customer chat (API + page), tests, browser walk-through, doc updates | 156 tests, lint, build and a browser walk-through passing in a clean copy |
 | 2026-12-26 | Antigravity (Google) | S9 applied and verified on the laptop (fonts, 24 files, tests, lint, build), handoff notes | 147 tests + lint + build passing locally |
 
 ## Data and privacy

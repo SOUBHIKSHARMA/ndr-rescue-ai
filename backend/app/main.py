@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.api.chat import router as chat_router
 from app.api.console import router as console_router, seed_demo_operator
 from app.api.eval import router as eval_router
 from app.config import get_settings
@@ -65,6 +66,9 @@ app.include_router(eval_router)
 
 # Operations console API (login required): shipment list, conversations, takeover, metrics.
 app.include_router(console_router)
+
+# WhatsApp-style customer chat (demo channel in our own sandbox tenant).
+app.include_router(chat_router)
 
 
 class HealthResponse(BaseModel):

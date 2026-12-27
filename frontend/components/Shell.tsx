@@ -46,6 +46,14 @@ export function Shell({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
+            <a
+              href="/chat"
+              target="_blank"
+              rel="noopener"
+              className="rounded px-2.5 py-1 text-sm text-muted hover:text-ink"
+            >
+              Customer chat
+            </a>
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="hidden text-muted sm:inline">{operator ?? "Operator"}</span>

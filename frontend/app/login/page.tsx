@@ -82,6 +82,13 @@ export default function LoginPage() {
           Demo login: <span className="font-mono">ops@ndr-rescue.demo</span> /{" "}
           <span className="font-mono">rescue-demo-2026</span>. Customer details are masked.
         </p>
+        <p className="mt-2 text-xs text-muted">
+          Want to play the customer?{" "}
+          <a href="/chat" className="text-action underline">
+            Open the WhatsApp-style chat
+          </a>
+          .
+        </p>
       </form>
     </main>
   );

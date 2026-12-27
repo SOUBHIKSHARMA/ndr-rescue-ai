@@ -8,10 +8,11 @@ How the system is built, what is stored, and the trade-offs behind it. For the p
 flowchart LR
     subgraph Vercel["Vercel (free)"]
         UI["Operations console<br/>Next.js 16"]
+        WA["WhatsApp-style<br/>customer chat /chat"]
         RW["/api/*, /docs passed through<br/>to the backend"]
     end
     subgraph Render["Render web service (free, Singapore)"]
-        API["FastAPI<br/>console API · eval API · health"]
+        API["FastAPI<br/>console · chat · eval API · health"]
         ENG["Conversation engine<br/>rules interpreter · policy · templates"]
         EXE["TMS executor<br/>outbox · idempotency · reconcile"]
         WRK["Background worker thread<br/>sync every 5 min · jobs every 30 s"]
@@ -20,9 +21,12 @@ flowchart LR
     DB[("Neon Postgres (free, Singapore)<br/>cases · chats · outcomes · outbox · jobs · audit")]
     TMS["Dellivery TMS sandbox"]
     OPS(("NDR desk"))
+    CUST(("Customer"))
     EVAL(("Evaluator"))
 
     OPS --> UI
+    CUST --> WA
+    WA -- "/api/chat/*" --> API
     UI -- "JSON + bearer token" --> API
     EVAL -- "POST /api/eval/*" --> RW --> API
     EVAL -.-> API
@@ -48,6 +52,7 @@ The console's address (`…vercel.app`) passes `/api/*`, `/docs` and `/openapi.j
 | TMS executor | `services/tms_executor.py` | Outbox: saves and commits a `tms_writebacks` row *before* calling the TMS, sends with the row's idempotency key, mirrors the returned shipment summary, schedules retries (`WRITEBACK_RETRY` jobs, up to 8 attempts, then `DEAD` and the case goes to the desk) |
 | Jobs and worker | `services/jobs.py`, `worker.py` | Postgres job queue (`FOR UPDATE SKIP LOCKED`): reminders, no-reply hand-offs, write-back retries. One in-process thread runs sync and initiation every 5 minutes and due jobs every 30 seconds |
 | Eval API | `api/eval.py` | The official contract. Stores the evaluator's TMS key encrypted (Fernet), labelled by a hash; ingests that NDR from the evaluator's own tenant; replies only after any TMS write has finished |
+| Customer chat | `api/chat.py`, `frontend/app/chat/` | The customer channel: a WhatsApp-style web chat. Starting a chat creates a real NDR in our sandbox tenant (`POST /v1/sandbox/ndr`, with an `Idempotency-Key`), ingests it and sends the bot's opening; replies run through the same engine and exactly-once write-backs; the page polls every 4 s, so operator messages appear after a takeover. Only our own tenant's simulated chats are reachable, and starts are capped at 20 per 10 minutes |
 | Console API | `api/console.py` | Operator login (PBKDF2 hashes, signed 12-hour tokens), metrics, shipment list and filters, case detail, takeover, operator messages, hand back |
 | Console UI | `frontend/` | Overview, Shipments with a chat panel, takeover; polls every 5–15 s while the tab is visible |
 | Safety | `safety/` | PII masking (log filter on all handlers, masked message copies), salted phone hashes, STOP phrase list, forbidden-promise check |
@@ -66,6 +71,8 @@ The console's address (`…vercel.app`) passes `/api/*`, `/docs` and `/openapi.j
 5. Only `data_source = TMS` cases ever write. Demo and test data are simulated.
 
 **Eval API.** `POST /api/eval/conversations {awb, tms_api_key}` → fetch that NDR with the evaluator's key → reuse or start the conversation → `{conversation_id, messages:[{text}]}`. `POST …/{id}/messages {text}` locks the conversation row, runs the engine (including any TMS write, synchronously) and returns `{messages:[{text}]}`.
+
+**Customer chat.** `POST /api/chat/start {reason_code, language}` → sandbox NDR created and ingested → opening message. `POST /api/chat/{id}/messages {text}` → engine (with any TMS write) → the whole chat. `GET /api/chat/{id}` returns the chat including operator messages. Moving to the real WhatsApp Business API would replace only this sending layer.
 
 **Human takeover.** Takeover sets the conversation to `HUMAN`, assigns the operator, cancels the pending reminder and clears the attention flag. Operator messages are refused after STOP (409) or if they offer refunds, discounts or free delivery (422). Hand back returns the chat to the bot.
 

@@ -48,9 +48,9 @@ About 18% of cash-on-delivery (COD) shipments fail at the first attempt (an NDR,
 
 ## 5. Scope
 
-**In:** TMS client (pagination, rate limit, retries, idempotent writes, lost-response handling); NDR intake; deterministic conversation engine in English, Hindi, Hinglish and Tamil (plus Bangla and Telugu as extras); all five TMS write-backs; the official eval API; an operations console with takeover; PII masking, STOP and a no-promise guard.
+**In:** a WhatsApp-style web chat as the customer channel (the brief allows it); TMS client (pagination, rate limit, retries, idempotent writes, lost-response handling); NDR intake; deterministic conversation engine in English, Hindi, Hinglish and Tamil (plus Bangla and Telugu as extras); all five TMS write-backs; the official eval API; an operations console with takeover; PII masking, STOP and a no-promise guard.
 
-**Out:** a real WhatsApp or SMS channel (chat is simulated, or driven by the eval API); voice calls; refunds or payments; courier routing; per-person accounts and roles (one demo operator).
+**Out:** the real WhatsApp Business API or SMS (only the sending layer would change); voice calls; refunds or payments; courier routing; per-person accounts and roles (one demo operator).
 
 ## 6. Assumptions and how we resolved unknowns
 
