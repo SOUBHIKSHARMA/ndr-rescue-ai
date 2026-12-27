@@ -55,6 +55,7 @@ The console's address (`…vercel.app`) passes `/api/*`, `/docs` and `/openapi.j
 | Customer chat | `api/chat.py`, `frontend/app/chat/` | The customer channel: a WhatsApp-style web chat. Starting a chat creates a real NDR in our sandbox tenant (`POST /v1/sandbox/ndr`, with an `Idempotency-Key`), ingests it and sends the bot's opening; replies run through the same engine and exactly-once write-backs; the page polls every 4 s, so operator messages appear after a takeover. Only our own tenant's simulated chats are reachable, and starts are capped at 20 per 10 minutes |
 | Console API | `api/console.py` | Operator login (PBKDF2 hashes, signed 12-hour tokens), metrics, shipment list and filters, case detail, takeover, operator messages, hand back |
 | Console UI | `frontend/` | Overview, Shipments with a chat panel, takeover; polls every 5–15 s while the tab is visible |
+| Evaluation harness (G1) | `scripts/eval_harness.py` | Replays the 300 gold conversations through the real engine offline (HARNESS data source, simulated executor, local pincode checker, one rolled-back transaction) and scores action, day/slot, address fields, bad-pincode rejection and safety; prints anonymised failures and writes an aggregate-only report |
 | Safety | `safety/` | PII masking (log filter on all handlers, masked message copies), salted phone hashes, STOP phrase list, forbidden-promise check |
 
 ## 3. Main flows
@@ -113,7 +114,7 @@ Schema changes go through Alembic migrations (`backend/alembic/versions/`).
 
 | Decision | Why | Cost |
 |---|---|---|
-| **Deterministic rules engine, no LLM in the loop** | Predictable, testable (147 tests), zero per-message AI cost, and nothing leaves the system, so the "no PII in AI logs" rule holds by construction | Less flexible with unusual phrasing; unclear replies get a clarifying question instead of a guess. A masked LLM fallback (the model proposes, the same policy validates) is the planned next step |
+| **Deterministic rules engine, no LLM in the loop** | Predictable, testable (185 tests; 300/300 on the gold set after tuning), zero per-message AI cost, and nothing leaves the system, so the "no PII in AI logs" rule holds by construction | Less flexible with unusual phrasing; unclear replies get a clarifying question instead of a guess. A masked LLM fallback (the model proposes, the same policy validates) is the planned next step |
 | **Polling, not the webhook** | The kick-off confirmed the webhook drops events; polling every 5 minutes is reliable and keeps first contact well inside 30 minutes | Up to 5 minutes' delay; ~40 calls per full sync, within the rate budget |
 | **Outbox before every TMS write** | A crash or timeout can never lose or duplicate a write; retries reuse the same key | One extra database write per action |
 | **Synchronous writes in the eval API** | The contract says replies come after processing, including write-back, so the evaluator can check the TMS straight away | A slow TMS makes that reply slow (bounded by a 10 s client timeout, then a scheduled retry) |
@@ -136,6 +137,6 @@ Secrets (TMS key, database URL, salts, encryption key) live only in the hosts' e
 ## 7. What's next
 
 1. Masked LLM fallback for replies the rules can't classify, with token cost per rescue tracked in `llm_calls`.
-2. An evaluation harness over the 300 gold conversations (action accuracy, field accuracy, zero-promise and zero-PII gates).
+2. A held-out set of new conversations to measure the engine on phrasings it was not tuned on (the G1 harness already scores the 300 gold conversations).
 3. A real messaging channel (WhatsApp Business), which also brings the true cost per rescued shipment.
 4. Per-brand configuration (tone, slots, languages) and per-person operator accounts with role-based PII reveal.
