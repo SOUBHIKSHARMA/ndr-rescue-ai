@@ -38,7 +38,8 @@ Hosting is free (Render web service + Neon Postgres in Singapore, console on Ver
 | Customer channel | WhatsApp-style web chat at `/chat`: creates a real sandbox NDR, chats through the same engine and write-backs, shows operator messages after takeover | Done |
 | Official eval API | `/api/eval/*`, evaluator keys encrypted at rest, synchronous write-backs | Done |
 | LLM fallback for unclear replies | Designed (model proposes, the same policy validates); not enabled | Not built |
-| Evaluation harness over the 300 gold conversations | — | Not built |
+| G2 per-brand configuration | — | Not built |
+| G1 evaluation harness | `python -m scripts.eval_harness`: runs the 300 gold conversations from the pilot pack through the real engine **on the local machine** (simulated TMS, rolled-back transaction, anonymised failure output). Results in [docs/eval-results.md](docs/eval-results.md) | Done |
 | Real WhatsApp Business API | The WhatsApp-style web chat is the channel (the brief allows it); going live on WhatsApp only swaps the sending layer | Out of scope |
 
 ## Bonus features (working live)
@@ -50,6 +51,15 @@ Hosting is free (Render web service + Neon Postgres in Singapore, console on Ver
 | Outbound voice call for non-responders | Not built (needs a paid calling provider); non-responders get one reminder and then go to the desk's "Needs a person" queue |
 
 Also beyond the brief: Bangla and Telugu; the WhatsApp-style customer chat; STOP honoured even during a human takeover or after a chat has closed; one live link that serves the console, the eval API and the API docs.
+
+## Evaluation (G1)
+
+| Run | Overall | Notes |
+|---|---|---|
+| First run of the harness (before tuning) | 205/300 (68.3%) | Weak on addresses (20%), returns (0%), off-topic redirects (22%) |
+| After two rounds of rule fixes driven by the anonymised failures | **300/300 (100%)** | All 9 actions, all 4 languages, every slot/day/address field, 11/11 bad pincodes rejected, 0 forbidden promises |
+
+**Read the 100% carefully:** the rules were tuned on these same 300 conversations, so this is accuracy on known patterns, not a prediction for the organisers' hidden conversations. Every fixed phrasing is kept as a regression test (`tests/test_agent_phrasings.py`). AI cost per rescued shipment is ₹0.00 because the engine makes no model calls; messaging-channel cost is not included. The pilot data stays in git-ignored `backend/data/` and never leaves the machine.
 
 ## Console metrics (definitions)
 
@@ -79,7 +89,7 @@ Backend:
     python -m pip install -r requirements.txt
     Copy-Item .env.example .env        # then fill in real values (never commit .env)
     python -m alembic upgrade head     # creates the database tables
-    python -m pytest -q                # 147 tests
+    python -m pytest -q                # 185 tests
     python -m uvicorn app.main:app --reload --port 8000
 
 Frontend:
@@ -130,6 +140,10 @@ Health check: http://localhost:8000/api/health · Console: http://localhost:3000
 | 2026-12-26 | S9 | Live: console on Vercel — demo login, Overview metrics and Needs-a-person list load from the Render API | Pass |
 | 2026-12-26 | S9 | Live: https://ndr-rescue-ai-inky.vercel.app/api/health passes through to the backend — status ok, environment production, database ok, worker enabled | Pass |
 | 2026-12-26 | S9 | Metrics fix (no-reply not counted as resolved; SLA from receipt): 147 tests passing in a clean copy of the commit; live Overview shows Resolved 1, 100% contacted within 30 minutes | Pass |
+| 2026-12-27 | Final | pytest on laptop after pulling the chat, docs and bonus commits: 156 passed; gitleaks over 15 commits: no leaks; pushed and auto-deployed | Pass |
+| 2026-12-27 | Final | Live, incognito, real TMS sandbox: customer chat address flow (pincode asked, checked with the TMS, address saved; console showed "Saved in TMS"), Tamil chat opened in Tamil script, console login and shipment view | Pass |
+| 2026-12-27 | G1 | Harness on laptop, first run on the 300 gold conversations: 205/300 (68.3%) | Baseline |
+| 2026-12-27 | G1 | After two rounds of fixes: pytest on laptop 185 passed; harness on laptop 300/300 (100%), 0 safety violations, 11/11 bad pincodes rejected (tuned on the same set; see Evaluation) | Pass |
 | 2026-12-27 | Chat | pytest: 9 customer-chat tests (sandbox NDR creation with Idempotency-Key, English booking written once, Hindi in Devanagari, Hinglish fallback, operator messages after takeover, STOP, tenant isolation, start limit) — 156 total, in a clean copy of the commit | Pass |
 | 2026-12-27 | Chat | Browser walk-through against a local stand-in TMS: start chat, off-topic question redirected, "tomorrow evening" booked and confirmed; Tamil cash-not-ready chat opened in Tamil script; console takeover and operator message appeared in the customer chat | Pass |
 
@@ -149,6 +163,7 @@ Health check: http://localhost:8000/api/health · Console: http://localhost:3000
 | 2026-12-25 | Claude (Anthropic) | S8 code, tested in a sandbox copy | Applied and verified locally with Antigravity; 133 tests + live eval_smoke passing |
 | 2026-12-25 | Antigravity (Google) | S8 applied and verified locally (eval API, Fernet encryption, DB URL normaliser, uvicorn PII filter fix, live smoke check, README) | 133 tests + live eval_smoke passing |
 | 2026-12-26 | Claude (Anthropic) | S9 console API + Next.js console, STOP-during-takeover fix, metric definitions fix, one-link API pass-through, deployment guidance (Render, Neon, Vercel), S12 docs | Tested in a clean copy (147 tests, lint, build, browser walk-through); applied, pushed and checked live |
+| 2026-12-27 | Claude (Anthropic) | G1 harness, dataset profiler that prints structure only, rule fixes from the anonymised harness failures, regression tests | Harness and 185 tests run on the laptop; for this tuning Claude saw only anonymised failures and aggregate numbers |
 | 2026-12-27 | Claude (Anthropic) | WhatsApp-style customer chat (API + page), tests, browser walk-through, doc updates | 156 tests, lint, build and a browser walk-through passing in a clean copy |
 | 2026-12-26 | Antigravity (Google) | S9 applied and verified on the laptop (fonts, 24 files, tests, lint, build), handoff notes | 147 tests + lint + build passing locally |
 
