@@ -114,7 +114,7 @@ Schema changes go through Alembic migrations (`backend/alembic/versions/`).
 
 | Decision | Why | Cost |
 |---|---|---|
-| **Deterministic rules engine, no LLM in the loop** | Predictable, testable (185 tests; 300/300 on the gold set after tuning), zero per-message AI cost, and nothing leaves the system, so the "no PII in AI logs" rule holds by construction | Less flexible with unusual phrasing; unclear replies get a clarifying question instead of a guess. A masked LLM fallback (the model proposes, the same policy validates) is the planned next step |
+| **Deterministic rules engine, no LLM in the loop** | Predictable, testable (202 tests; 85.2% on a held-out set before tuning, no wrong actions), zero per-message AI cost, and nothing leaves the system, so the "no PII in AI logs" rule holds by construction | Less flexible with unusual phrasing; unclear replies get a clarifying question instead of a guess. A masked LLM fallback (the model proposes, the same policy validates) is the planned next step |
 | **Polling, not the webhook** | The kick-off confirmed the webhook drops events; polling every 5 minutes is reliable and keeps first contact well inside 30 minutes | Up to 5 minutes' delay; ~40 calls per full sync, within the rate budget |
 | **Outbox before every TMS write** | A crash or timeout can never lose or duplicate a write; retries reuse the same key | One extra database write per action |
 | **Synchronous writes in the eval API** | The contract says replies come after processing, including write-back, so the evaluator can check the TMS straight away | A slow TMS makes that reply slow (bounded by a 10 s client timeout, then a scheduled retry) |

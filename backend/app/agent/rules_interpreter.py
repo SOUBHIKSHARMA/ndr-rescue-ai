@@ -18,6 +18,8 @@ _WEEKDAYS: dict[str, int] = {
     "friday": 4, "fri": 4, "shukrawar": 4, "शुक्रवार": 4, "শুক্রবার": 4, "శుక్రవారం": 4,
     "saturday": 5, "sat": 5, "shaniwar": 5, "शनिवार": 5, "শনিবার": 5, "శనివారం": 5,
     "sunday": 6, "sun": 6, "raviwar": 6, "रविवार": 6, "ஞாயிறு": 6, "রবিবার": 6, "ఆదివారం": 6,
+    # Tamil weekday names
+    "திங்கள்": 0, "செவ்வாய்": 1, "புதன்": 2, "வியாழன்": 3, "வெள்ளிக்கிழமை": 4, "சனிக்கிழமை": 5,
 }
 
 _MONTHS: dict[str, int] = {
@@ -29,6 +31,7 @@ _MONTHS: dict[str, int] = {
 
 _PREPAID_TERMS = (
     "online", "upi", "pay online", "link", "prepaid", "card", "gpay", "phonepe", "paytm",
+    "transfer", "net banking", "netbanking", "neft", "imps",
     "ऑनलाइन", "यूपीआई", "ஆன்லைன்", "ஆன்லைன", "யுபிஐ", "செலுத்த", "অনলাইন", "ఆన్‌లైన్", "ఆన్లైన్",
 )
 _NEVER_ORDERED_TERMS = (
@@ -56,6 +59,7 @@ _ADDRESS_CUES = (
 _AFFIRM_TERMS = {
     "yes", "yeah", "yep", "haan", "ha", "ji", "ok", "okay", "sure", "sari", "seri",
     "correct", "right", "exactly", "confirm", "confirmed", "please", "go", "ahead", "do", "it", "that",
+    "i'm", "im", "i", "am", "definitely", "absolutely",
     "is", "sahi", "hai", "theek", "thik", "bilkul", "haanji", "kar", "karo", "do", "dijiye", "aamaam", "aama",
     "ஆம்", "ஆமாம்", "ஆமா", "சரி", "சரிதான்", "செய்யுங்கள்",
     "हां", "हाँ", "जी", "सही", "है", "ठीक", "बिल्कुल", "करें", "कर", "दो", "दीजिए",
@@ -108,7 +112,48 @@ def _to_ist_date(now: datetime) -> date:
     return dt.date()
 
 
+_CLOCK_RE = re.compile(r"\b(\d{1,2})(?::\d{2})?\s*(am|pm|baje|o'?clock)\b")
+_RANGE_RE = re.compile(r"\b(?:from|between)\s+(\d{1,2})(?::\d{2})?\s*(?:to|and|-)\s*\d{1,2}\b")
+
+
+def _slot_for_hour(hour: int, meridiem: str | None) -> str | None:
+    if meridiem == "am":
+        h = hour % 12
+    elif meridiem == "pm":
+        h = hour % 12 + 12
+    else:  # "10 baje", "from 9 to 12": read 7-11 as morning, 12-6 as daytime/evening
+        h = hour if 7 <= hour <= 12 else hour + 12 if 1 <= hour <= 6 else hour
+    if 6 <= h < 12:
+        return "morning"
+    if 12 <= h < 16:
+        return "afternoon"
+    if 16 <= h <= 22:
+        return "evening"
+    return None
+
+
 def extract_slot(text: str) -> str | None:
+    """Slot words win ("kal shaam 7 baje" is evening); clock times and meal words are only a fallback."""
+    slot = _slot_from_words(text)
+    if slot:
+        return slot
+    low = (text or "").lower()
+    clock = _CLOCK_RE.search(low)
+    if clock:
+        slot = _slot_for_hour(int(clock.group(1)), clock.group(2) if clock.group(2) in ("am", "pm") else None)
+        if slot:
+            return slot
+    span = _RANGE_RE.search(low)
+    if span:
+        slot = _slot_for_hour(int(span.group(1)), None)
+        if slot:
+            return slot
+    if any(k in low for k in ("after lunch", "lunch time", "lunchtime", "noon")):
+        return "afternoon"
+    return None
+
+
+def _slot_from_words(text: str) -> str | None:
     low = (text or "").lower()
     if any(k in low for k in ("morning", "subah", "सुबह", "kaalai", "காலை", "সকাল", "sokaal", "ఉదయం")):
         return "morning"
@@ -123,10 +168,15 @@ def extract_date(text: str, now: datetime) -> date | None:
     low = (text or "").lower()
     today = _to_ist_date(now)
 
-    if any(k in low for k in ("day after tomorrow", "day after", "parso", "परसों", "நாளை மறுநாள்", "পরশু", "porshu", "ఎల్లుండి", "ellundi")):
+    # Whole words only: "Thursday after 5 pm" contains the letters "day after" but means Thursday.
+    if re.search(r"\bday after\b|\bparso\b|\bporshu\b|\bellundi\b", low) or any(
+        k in low for k in ("परसों", "நாளை மறுநாள்", "পরশু", "ఎల్లుండి")
+    ):
         return today + timedelta(days=2)
     if (
-        any(k in low for k in ("tomorrow", "naalaikku", "naalai", "நாளை", "আগামীকাল", "কাল", "kaal", "రేపు", "repu"))
+        any(k in low for k in ("tomorrow", "tommorow", "tomorow", "tommorrow", "naalaikku", "naalai", "நாளை",
+                               "আগামীকাল", "কাল", "kaal", "రేపు", "repu"))
+        or re.search(r"\b(?:tmrw|tmw|tmr|tomo|2morrow|2moro)\b", low)
         or re.search(r"\bkal\b", low)
         or "कल" in low
     ):

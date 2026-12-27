@@ -61,6 +61,13 @@ def _normalize(text: str) -> str:
     return _WS_RE.sub(" ", "".join(kept)).strip()
 
 
+# Phrases that mean "stop messaging me" wherever they appear in a short message.
+STOP_CONTAINS: tuple[str, ...] = (
+    "stop sending", "stop messaging", "stop texting", "dont message", "don't message", "do not message",
+    "no more messages", "message mat", "msg mat", "messages mat", "मैसेज मत", "मैसेज बंद",
+)
+
+
 def matched_stop_phrase(text: str) -> str | None:
     """Return the matched STOP phrase, or None if the message is not an opt-out request."""
     norm = _normalize(text)
@@ -77,6 +84,10 @@ def matched_stop_phrase(text: str) -> str | None:
         # "stop bhejna band karo", "please mat bhejo": short messages that end with a multi-word phrase
         if len(words) <= 5 and " " in phrase and norm.endswith(" " + phrase):
             return phrase
+    if len(words) <= 8:
+        for phrase in STOP_CONTAINS:
+            if phrase.replace("'", " ") in norm or phrase in norm:
+                return phrase
     return None
 
 

@@ -60,3 +60,41 @@ def test_brand_name_is_not_abuse():
 def test_address_parsing(text, line1, landmark, pincode):
     parts = parse_address(text)
     assert (parts.line1, parts.landmark, parts.pincode) == (line1, landmark, pincode)
+
+
+@pytest.mark.parametrize(("text", "day_offset", "slot"), [
+    ("Thursday after 5 pm", 3, "evening"),      # contains the letters "day after" - must still be Thursday
+    ("day after tomorrow, morning please", 2, "morning"),
+    ("parso shaam ko bhejna", 2, "evening"),
+    ("tmrw evening works", 1, "evening"),
+    ("Tomorrow after lunch", 1, "afternoon"),
+    ("I'll be home tomorrow from 9 to 12", 1, "morning"),
+    ("kal shaam 7 baje", 1, "evening"),          # the slot word wins over the clock time
+    ("புதன்கிழமை காலை", 2, "morning"),
+])
+def test_dates_and_slots_from_varied_wording(text, day_offset, slot):
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    intent = interpret(text, STAGE, NOW)
+    assert intent.kind == "RESCHEDULE"
+    assert intent.target_date == NOW.astimezone(ZoneInfo("Asia/Kolkata")).date() + timedelta(days=day_offset)
+    assert intent.slot == slot
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Please stop sending me these messages", True),
+    ("mujhe aur message mat karna", True),
+    ("don't message me", True),
+    ("don't stop the delivery", False),
+    ("stop by tomorrow", False),
+])
+def test_more_opt_out_phrasings(text, expected):
+    assert is_stop(text) is expected
+
+
+@pytest.mark.parametrize(("text", "kind"), [
+    ("no cash at home, I'll transfer the money", "PREPAID"),
+    ("Yes, I'm sure", "AFFIRM"),
+])
+def test_more_interpretations(text, kind):
+    assert interpret(text, STAGE, NOW).kind == kind

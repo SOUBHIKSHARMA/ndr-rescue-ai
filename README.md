@@ -57,9 +57,11 @@ Also beyond the brief: Bangla and Telugu; the WhatsApp-style customer chat; STOP
 | Run | Overall | Notes |
 |---|---|---|
 | First run of the harness (before tuning) | 205/300 (68.3%) | Weak on addresses (20%), returns (0%), off-topic redirects (22%) |
-| After two rounds of rule fixes driven by the anonymised failures | **300/300 (100%)** | All 9 actions, all 4 languages, every slot/day/address field, 11/11 bad pincodes rejected, 0 forbidden promises |
+| After two rounds of rule fixes driven by the anonymised failures | 300/300 (100%) | All 9 actions, all 4 languages, every slot/day/address field, 11/11 bad pincodes rejected, 0 forbidden promises. Tuned on this set |
+| **Held-out set**: 61 new conversations written separately (`backend/eval/holdout_conversations.jsonl`), scored **before** any rule changes | **52/61 (85.2%)** | The honest "unseen" number. None of the 9 misses took a wrong action: the bot asked a clarifying question or redirected. Misses: clock times ("after 5 pm", "from 9 to 12"), "tmrw", Tamil weekday names, "I'll transfer the money", "Yes, I'm sure", two opt-out phrasings |
+| Held-out set after fixing those patterns | 61/61 (100%) | Now tuned on it too. The fixes also caught an old bug: "Thurs**day after** 5 pm" matched "day after (tomorrow)" and booked Wednesday; dates now match whole words only |
 
-**Read the 100% carefully:** the rules were tuned on these same 300 conversations, so this is accuracy on known patterns, not a prediction for the organisers' hidden conversations. Every fixed phrasing is kept as a regression test (`tests/test_agent_phrasings.py`). AI cost per rescued shipment is ₹0.00 because the engine makes no model calls; messaging-channel cost is not included. The pilot data stays in git-ignored `backend/data/` and never leaves the machine.
+**Read the 100% figures carefully:** each set was tuned on after its first run, so 100% is accuracy on known patterns. The best estimate for unseen conversations is the held-out first run, **85.2%**, with no wrong actions. Run it with `python -m scripts.eval_harness --data eval/holdout_conversations.jsonl`. Every fixed phrasing is kept as a regression test (`tests/test_agent_phrasings.py`). AI cost per rescued shipment is ₹0.00 because the engine makes no model calls; messaging-channel cost is not included. The pilot data stays in git-ignored `backend/data/` and never leaves the machine.
 
 ## Console metrics (definitions)
 
@@ -89,7 +91,7 @@ Backend:
     python -m pip install -r requirements.txt
     Copy-Item .env.example .env        # then fill in real values (never commit .env)
     python -m alembic upgrade head     # creates the database tables
-    python -m pytest -q                # 186 tests
+    python -m pytest -q                # 202 tests
     python -m uvicorn app.main:app --reload --port 8000
 
 Frontend:
