@@ -65,6 +65,17 @@ function Overview() {
         />
       </section>
 
+      {scope !== "eval" && (
+        <p className="-mt-4 text-sm text-muted">
+          Our sandbox&apos;s customers are simulated and never reply, so most of these shipments end as no-reply
+          hand-offs to the desk.{" "}
+          <button type="button" onClick={() => setScope("eval")} className="text-action underline">
+            See evaluator chats
+          </button>{" "}
+          for real conversations.
+        </p>
+      )}
+
       <section aria-label="Desk status" className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
         <span>
           <span className="font-semibold">{m ? `${m.sla_pct}%` : "—"}</span>{" "}
