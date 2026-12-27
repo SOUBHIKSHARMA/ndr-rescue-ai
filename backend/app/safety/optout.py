@@ -18,10 +18,16 @@ STOP_PHRASES: tuple[str, ...] = (
     "message mat bhejo",
     "mat bhejo",
     "msg mat bhejo",
+    "bhejna band karo",
+    "message band karo",
+    "messages band karo",
+    "msg band karo",
     # Hindi
     "बंद करो",
     "मैसेज मत भेजो",
     "मत भेजो",
+    "भेजना बंद करो",
+    "मैसेज बंद करो",
     # Tamil
     "நிறுத்து",
     "நிறுத்துங்கள்",
@@ -68,6 +74,9 @@ def matched_stop_phrase(text: str) -> str | None:
         if len(words) <= 4 and (" " in phrase or phrase in {"unsubscribe", "optout"}):
             if norm.startswith(phrase + " "):
                 return phrase
+        # "stop bhejna band karo", "please mat bhejo": short messages that end with a multi-word phrase
+        if len(words) <= 5 and " " in phrase and norm.endswith(" " + phrase):
+            return phrase
     return None
 
 

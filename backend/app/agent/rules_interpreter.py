@@ -28,20 +28,21 @@ _MONTHS: dict[str, int] = {
 }
 
 _PREPAID_TERMS = (
-    "online", "upi", "pay online", "link", "prepaid", "card",
-    "ऑनलाइन", "ஆன்லைன்", "অনলাইন", "ఆన్‌లైన్", "ఆన్లైన్",
+    "online", "upi", "pay online", "link", "prepaid", "card", "gpay", "phonepe", "paytm",
+    "ऑनलाइन", "यूपीआई", "ஆன்லைன்", "ஆன்லைன", "யுபிஐ", "செலுத்த", "অনলাইন", "ఆన్‌లైన్", "ఆన్లైన్",
 )
 _NEVER_ORDERED_TERMS = (
     "never ordered", "didn't order", "did not order", "not my order",
-    "maine order nahi kiya", "order nahi kiya", "मैंने ऑर्डर नहीं किया",
-    "நான் ஆர்டர் செய்யவில்லை",
+    "maine order nahi kiya", "order nahi kiya", "मैंने ऑर्डर नहीं किया", "ऑर्डर नहीं किया",
+    "नहीं मंगवाया", "நான் ஆர்டர் செய்யவில்லை", "ஆர்டர் செய்யவில்லை", "ஆர்டர் பண்ணல",
     "আমি অর্ডার করিনি",
     "నేను ఆర్డర్ చేయలేదు",
 )
 _REFUSE_TERMS = (
     "don't want", "dont want", "cancel", "return it", "return", "rto",
     "nahi chahiye", "nahin chahiye", "nahi lena", "wapas", "vapas", "waapas", "lauta do", "send it back",
-    "send back", "take it back", "नहीं चाहिए", "नहीं लेना", "वापस", "लौटा", "வேண்டாம்", "திருப்பி",
+    "send back", "take it back", "नहीं चाहिए", "नहीं लेना", "वापस", "लौटा", "रद्द", "कैंसल", "வேண்டாம்", "திருப்பி", "ரத்து",
+    "கேன்சல்",
     "লাগবে না", "ফেরত", "వద్దు", "వెనక్కి",
 )
 _ADDRESS_CUES = (

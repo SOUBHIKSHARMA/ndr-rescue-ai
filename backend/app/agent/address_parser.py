@@ -8,7 +8,7 @@ _PIN6_RE = re.compile(r"(?<!\d)(\d{6})(?!\d)")
 _PIN5_RE = re.compile(r"(?<!\d)(\d{5})(?!\d)")
 # "near X" style cues come BEFORE the landmark (English) ...
 _PREFIX_CUE_RE = re.compile(
-    r"(?:^|\s)(near|opposite|opp\.?|behind|next to|beside|in front of|close to)\s+(.+)$",
+    r"(?:^|\s)(near|opposite|opp\.?|behind|next to|beside|in front of|close to|landmark\s*(?:is)?\s*[:\-]?)\s*(.+)$",
     flags=re.IGNORECASE,
 )
 # ... while Indian languages put them AFTER it: "Shiv Mandir ke paas", "கோயில் அருகில்", "মন্দিরের কাছে".
@@ -21,9 +21,14 @@ _POSTFIX_CUE_RE = re.compile(
     flags=re.IGNORECASE,
 )
 _CHUNK_SPLIT_RE = re.compile(r"[,;\n]+|\.\s+|\s+-\s+|।")
+# Complaint chatter ("House no is missing", "Ghar ka number missing tha") is not part of the address.
+_COMPLAINT_RE = re.compile(
+    r"\b(?:missing|wrong|incorrect|galat|nahi mila|not found|couldn't find)\b|गलत|தவறு", flags=re.IGNORECASE
+)
 _PIN_WORD_RE = re.compile(r"\b(?:pin|pincode|pin code|पिन|पिनकोड)\b\s*[:,-]?", flags=re.IGNORECASE)
 _FILLER_RE = re.compile(
-    r"^\s*(?:my address is|mera address(?: hai)?|new address|updated address|address)\s*[:,-]?\s*",
+    r"^\s*(?:my address is|mera address(?: hai)?|new address|updated address|full address|complete address|"
+    r"correct address|poora address|pura address|naya address|address)\s*(?:is|hai)?\s*[:,-]?\s*",
     flags=re.IGNORECASE,
 )
 _HOUSE_CUE_RE = re.compile(
@@ -78,6 +83,8 @@ def parse_address(text: str) -> AddressParts:
                         line_chunks.append((index, _FILLER_RE.sub("", before).strip(" ,.;:-")))
                     continue
         cleaned = _FILLER_RE.sub("", _strip_pins(chunk)).strip(" ,.;:-")
+        if _COMPLAINT_RE.search(cleaned) and not re.search(r"\d", cleaned):
+            continue
         if cleaned and re.search(r"\w", cleaned):
             line_chunks.append((index, cleaned))
 
